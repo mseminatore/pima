@@ -250,12 +250,17 @@ Several helper functions, shown below, were created to find the mean of all `tra
 
 ## Splitting the data
 
-Now that we have a method for cleaning the data, we can split the full dataset into cleaned **training**, **validation** and **testing** groups. We use an 80/10/10 split for this analysis. A 70/20/10 split could also have been used. Given the limited data size, more training data was prioritized.
+Now that we have a method for cleaning the data, we can split the full dataset into cleaned **training**, **validation** and **testing** groups. The rows are shuffled first (with a fixed random seed, so the report gives the same results every time it is built), because the split otherwise takes the rows in the order they appear in the file. We use an 80/10/10 split for this analysis. A 70/20/10 split could also have been used. Given the limited data size, more training data was prioritized.
 
 ```clay
-    // split into 80% train, 10% validation (early stopping), 10% test
+    // seed the random number generator so the shuffle, the weight initialization and the
+    // per-epoch shuffling in training are repeatable
+    Ann seed(42)
+
+    // shuffle, then split into 80% train, 10% validation (early stopping), 10% test.
+    // (split alone takes the rows in file order, so shuffle first.)
     split = { |data|
-        [train_data, rest] = data split(0.8)
+        [train_data, rest] = (data shuffle) split(0.8)
         [val_data, test_data] = rest split(0.5)
         [train_data, val_data, test_data]
     }
@@ -394,7 +399,7 @@ Having cleaned the data, and defined our network model, it is time to train agai
 
 ## Learning curve
 
-As @fig-learn below shows, the training loss continues to show improvement. However, we can also see that the validation loss begins to level out at around epochs 40 - 50. This is a clear indication of the start of over-training, and that the network is beginning to memorize the training data.
+As @fig-learn below shows, the training loss continues to show improvement. However, we can also see that the validation loss begins to level out at around epoch 60. This is a clear indication of the start of over-training, and that the network is beginning to memorize the training data. Early stopping ended training after `{clay} net epochsTrained` epochs and restored the weights from epoch `{clay} net bestEpoch`, where the validation loss was lowest.
 
 ```{clay #fig-learn caption="Learning curve."}
     history = net history
@@ -433,6 +438,8 @@ Plot figure(#{figsize: [4.5, 4]})
 Plot confusionMatrix([[tn, fp], [fn, tp]], #{labels: ["No diabetes", "Diabetes"], title: "Test set"})
 ```
 
+On this split the model classifies `{clay} tn + tp` of the `{clay} tn + fp + fn + tp` test patients correctly (`{clay} Math round((tn + tp) * 1000.0 / (tn + fp + fn + tp)) / 10`%), against a baseline of `{clay} Math round((tn + fp) * 1000.0 / (tn + fp + fn + tp)) / 10`% for always answering "no diabetes". But it misses `{clay} fn` of the `{clay} fn + tp` diabetic patients (`{clay} Math round(fn * 100.0 / (fn + tp))`%), while only `{clay} fp` of the `{clay} tn + fp` healthy patients are flagged by mistake. For screening, that trade would likely call for a lower threshold than 0.5.
+
 ## ROC curve
 
 The confusion matrix depends on the 0.5 threshold. The ROC curve in @fig-roc shows the trade-off between true and false positives at every threshold, and the area under it (AUC) summarizes the model's ability to rank positive patients above negative ones: 0.5 is chance, 1.0 is perfect.
@@ -469,7 +476,7 @@ Plot title("Predicted probabilities")
 
 Which inputs does the network actually rely on? @fig-importance measures it by permutation: each feature's column in the test split is shifted against the outcomes, breaking its link with them, and the drop in accuracy is recorded (averaged over four different shifts). A bigger drop means the model leans on that feature more.
 
-A bar near zero or slightly negative means the model does not use the feature. With only 77 test patients, small differences like these are noise (a shuffle can happen to help by chance), so read the large bars, not the small ones: Glucose and Pregnancies stand out.
+A bar near zero or slightly negative means the model does not use the feature. With only 77 test patients, small differences like these are noise (a shuffle can happen to help by chance), so read the large bars, not the small ones: only Glucose clearly stands out, which agrees with the correlation heatmap. Shuffling any other single feature costs the model little, partly because the features overlap (Insulin and Glucose, or Skin and BMI, carry related information), so the network can lean on the others.
 
 ```{clay #fig-importance caption="Permutation importance: accuracy lost when a feature is shuffled (test split)."}
 imp_rows = x_test toArray
@@ -589,6 +596,6 @@ q_names = ["Accuracy", "AUC"]
 }
 ```
 
-The int8 network scores the same as the float one: 8 bits are plenty for these weights, so int8 cuts the weights to a quarter of their size for free. int4 also holds up, losing a little AUC when rounded and getting it back with fine-tuning. Ternary and binary weights are a different story: rounded straight after training, they fall to or near the 65% baseline, little better than always answering "no diabetes". 
+The int8 network scores the same as the float one: 8 bits are plenty for these weights, so int8 cuts the weights to a quarter of their size for free. The lower-bit formats hold up too. Rounded straight after training, int4 and ternary lose a little AUC, which fine-tuning mostly gets back. Binary weights lose nothing measurable here: with the hidden layers in just 32 bytes, the binary network scores as well as the float one, and after fine-tuning nominally better.
 
-Fine-tuning recovers most of the loss, and a fine-tuned binary network keeps an AUC above 0.8 with its hidden weights in just 32 bytes. With only 77 test patients, one patient is 1.3 points of accuracy, so differences of a point or two between formats (such as int4 edging out float32) are noise. The large drops before fine-tuning are not.
+With only 77 test patients, one patient is 1.3 points of accuracy, so differences of a point or two between formats, including binary edging out float32, are noise and not a real gain. What the figure does show is that this small problem leaves a lot of slack in the weights: even a hidden layer of ±1 values and one scale per layer keeps the test AUC at about the level of the float network, and well above the 65% baseline. A larger network or a harder problem would likely be less forgiving.
