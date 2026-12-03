@@ -5,6 +5,7 @@
   "main": "src/main.clay",
   "deps": {
     "ann": "github.com/mseminatore/clay-ann",
-    "knit": "github.com/mseminatore/clay-knit"
+    "knit": "github.com/mseminatore/clay-knit",
+    "dataframe": "github.com/mseminatore/clay-dataframe@v0.1.0"
   }
 }

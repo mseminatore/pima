@@ -23,6 +23,8 @@ The analysis was completed using a Neural Network written in the [Clay](https://
 
 The Neural Network framework used for this project is called [Clay-ann](https://github.com/mseminatore/clay-ann). Clay-ann is ann add-on `brick` (a Clay package). Clay-ann is a native code brick that wraps the C artificial neural network library [libann](https://github.com/mseminatore/ann).
 
+The data is loaded, explored and cleaned with the [Clay-dataframe](https://github.com/mseminatore/clay-dataframe) brick, which holds a table as named, typed columns that can be selected, filtered, grouped, summarized and plotted, much like Python's pandas.
+
 This report was generated using the [Clay-knit](https://github.com/mseminatore/clay-knit) brick, which in turn uses the [Clay-pdf](https://github.com/mseminatore/clay-pdf) and [Clay-plot](https://github.com/mseminatore/clay-plot) bricks. `Knitting` reports is a concept inspired by the R programming language where a markdown file contains snippets of code that are intermixed with text narrative. The code is executed in chunks with the output visible and available for generating inline tables and figures.
 
 # The Dataset
@@ -32,8 +34,9 @@ The Pima dataset describes the medical records for a sampling of Pima Indians. F
 The dataset contains a total of 8 real-valued features, and one class variable (0: negative and 1: positive for diabetes). Below, we setup the project in Clay, naming the 8 features provided in the dataset:
 
 ```clay
-// import the Clay-ann brick
+// import the Clay-ann and Clay-dataframe bricks
 import("ann")
+import("dataframe")
 
 // name the feature columns
 features = [
@@ -50,18 +53,16 @@ features = [
 // save the count of features for later
 feature_count = features length
 
-// cols where 0 means "missing": Glucose, BloodPressure, SkinThickness, 
-// Insulin, and BMI. 0 is a legitimate value for Pregnancies, and 
+// columns where 0 means "missing". 0 is a legitimate value for Preg, and
 // Pedigree/Age are never 0.
-
-missingCols = [1, 2, 3, 4, 5]
+missingCols = ["Gluc", "BP", "Skin", "Insulin", "BMI"]
 ```
 
 The units and detailed descriptions of these features are shown in @tbl-features below. Of these, only the number of pregnancies can validly be `0`. For all others, a `0` value marks missing data.
 
 ## Loading the dataset
 
-The complete dataset is quite small and is stored in a single .csv file of approximately 23 KBytes. Feature data is in the first 8 columns. The output class is the 9th column.
+The complete dataset is quite small and is stored in a single .csv file of approximately 23 KBytes, with no header line. Feature data is in the first 8 columns. The output class is the 9th column, which we name `Outcome`.
 
 | Col | Name | Description |
 |-----|------|-------------|
@@ -76,14 +77,15 @@ The complete dataset is quite small and is stored in a single .csv file of appro
 |9| class| 0 = no Diabetes, 1 = Diabetes
 Table: Feature labels. {#tbl-features}
 
-We can load the full dataset into a table using just one line of Clay:
+We can load the full dataset into a table using just one line of Clay. Each column's type (integer or real) is worked out from its values:
 
 ```clay
-    // load the Pima dataset
+    // load the Pima dataset, naming the columns
     "Loading Pima dataset..." println
-    data = Ann loadCsv("data/pima-indians-diabetes.csv")
+    data = DataFrame readCsv("data/pima-indians-diabetes.csv", #{header: false, names: features + ["Outcome"]})
 
     "Data loaded with ${data cols} cols and ${data rows} rows" println
+    data head println
 ```
 
 ## Explore dataset characteristics
@@ -92,16 +94,11 @@ We can load the full dataset into a table using just one line of Clay:
 
 The first thing to note from the data is how well the two output classes are balanced. A significant imbalance in training examples can skew the results. As @fig-balance shows, there are 500 negative and 268 positive patients. Therefore, a model that always predicted "no diabetes" would already be right about 65% of the time in predicting test results. As a result, the final accuracy should be judged against that baseline. Specifically, a trained model must exceed 65% accuracy to demonstrate meaningful learning of data signals
 
-Below are the few lines of Clay code required to generate an output class histrogram.
+Below are the few lines of Clay code required to generate an output class histogram. Grouping the rows by `Outcome` counts each class:
 
 ```{clay #fig-balance caption="Number of patients in each class."}
-class_counts = [0, 0]
-
-data toArray each { |row|
-    // label loads as a float (1.0), so compare it rather than using it as an index
-    k = ((row at(feature_count)) == 1) ifTrue { 1 } ifFalse { 0 }
-    class_counts setAt(k, (class_counts at(k)) + 1)
-}
+// rows per class, in class order (0, then 1)
+class_counts = (data groupBy("Outcome") size) col("size") toArray
 
 Plot figure(#{figsize: [4, 3.5]})
 class_bars = Plot bar(["No diabetes", "Diabetes"], class_counts, #{color: ["steelblue", "tomato"]})
@@ -117,17 +114,10 @@ The next step in analyzing a dataset is to check for missing (or malformed) data
 
 > Note: A larger dataset would require a more in-depth scan of the data for missing or invalid entries.
 
-Given this, another few lines of Clay code provides a histogram of missing values by feature:
+Given this, another few lines of Clay code provides a histogram of missing values by feature. Comparing a column with `eq(0)` gives a column of true/false values, and its `sum` counts the trues:
 
 ```{clay #fig-zeros caption="Number of 0 entries in each feature column."}
-rows = data toArray
-zeros = features map { |name| 0 }
-
-rows each { |row|
-    feature_count times { |c|
-        ((row at(c)) == 0) ifTrue { zeros setAt(c, (zeros at(c)) + 1) }
-    }
-}
+zeros = features map { |name| ((data col(name)) eq(0)) sum }
 
 Plot figure(#{figsize: [7, 3.5]})
 bars = Plot bar(features, zeros, #{color: "steelblue"})
@@ -149,42 +139,31 @@ It is also useful to have an understanding of the overall data distribution of e
 Once again, just a few lines of Clay code are required to build this view into the dataset: 
 
 ```{clay #fig-hist caption="Distribution of each feature before cleaning."}
-hist_rows = data toArray
 [hist_fig, hist_axs] = Plot subplots(2, 4, #{figsize: [9, 4.5]})
 
 feature_count times { |i|
-    hist_r = (i >= 4) ifTrue { 1 } ifFalse { 0 }
-    hist_c = i - 4 * hist_r
-    hist_ax = (hist_axs at(hist_r)) at(hist_c)
-    hist_vals = hist_rows map { |row| row at(i) }
-    hist_ax hist(hist_vals, 20, #{color: "steelblue"})
+    hist_ax = (hist_axs at(i / 4)) at(i % 4)
+    data plot("hist", #{y: features at(i), bins: 20, color: "steelblue", ax: hist_ax})
     hist_ax title(features at(i), #{fontsize: 9})
 }
 ```
 
-We can also split the same distributions by class outcome as in @fig-byclass. This figure shows which features actually separate the two groups (the missing-value zeros are left out here). Glucose, and to a lesser degree BMI and Age, shift clearly to the right for diabetic patients, while BloodPressure and SkinThickness barely differ.
+We can also split the same distributions by class outcome as in @fig-byclass. This figure shows which features actually separate the two groups. Here the zeros that mean "missing" are first replaced with `nil`, the dataframe's marker for a missing value, so they are left out. Glucose, and to a lesser degree BMI and Age, shift clearly to the right for diabetic patients, while BloodPressure and SkinThickness barely differ.
 
 ```{clay #fig-byclass caption="Feature distributions by outcome (missing values excluded)."}
+// mark the missing values, then take the rows of each class
+marked = data replace(0, nil, #{cols: missingCols})
+cls_neg = marked where(marked col("Outcome") eq(0))
+cls_pos = marked where(marked col("Outcome") eq(1))
+
 [cls_fig, cls_axs] = Plot subplots(2, 4, #{figsize: [9, 4.5]})
 
 feature_count times { |i|
-    cls_r = (i >= 4) ifTrue { 1 } ifFalse { 0 }
-    cls_c = i - 4 * cls_r
-    cls_ax = (cls_axs at(cls_r)) at(cls_c)
-    cls_neg = []
-    cls_pos = []
-    cls_missing = missingCols contains(i)
-
-    hist_rows each { |row|
-        v = row at(i)
-        ((v != 0) || (cls_missing == false)) ifTrue {
-            ((row at(feature_count)) == 1) ifTrue { cls_pos push(v) } ifFalse { cls_neg push(v) }
-        }
-    }
-
-    cls_ax hist(cls_neg, 15, #{color: "steelblue", alpha: 0.6, label: "No diabetes"})
-    cls_ax hist(cls_pos, 15, #{color: "tomato", alpha: 0.6, label: "Diabetes"})
-    cls_ax title(features at(i), #{fontsize: 9})
+    cls_ax = (cls_axs at(i / 4)) at(i % 4)
+    name = features at(i)
+    cls_ax hist((cls_neg col(name)) dropNil toArray, 15, #{color: "steelblue", alpha: 0.6, label: "No diabetes"})
+    cls_ax hist((cls_pos col(name)) dropNil toArray, 15, #{color: "tomato", alpha: 0.6, label: "Diabetes"})
+    cls_ax title(name, #{fontsize: 9})
     (i == 0) ifTrue { cls_ax legend(#{fontsize: 7}) }
 }
 ```
@@ -195,62 +174,29 @@ To analyze the dataset, given many missing values, we need to either drop those 
 
 One way to replace, or impute, missing data is to fill empty data columns with the column mean, median or mode. Complex analsyis could also be done to synthesize missing values as a function of existing row values. This analysis explored several options and selected the mean.
 
-Several helper functions, shown below, were created to find the mean of all `training_data` columns and to use those values to replace missing data fields.
+The helper below does the imputing. Because the missing values are already marked as `nil`, the training split's column `mean` skips them, and `fillNil` puts those means in their place. The means come from the training split only, so nothing leaks in from the validation and test sets.
 
 ```clay
-    // mean of the non-zero values in each column. Fitted on the training data only,
-    // so nothing leaks in from the validation/test sets.
-    imputeMeans = { |train_data|
-        rows = train_data toArray
-        means = []
-        train_data cols times { |c|
-            sum = 0
-            n = 0
-            rows each { |row|
-                v = row at(c)
-                (v != 0) ifTrue { sum = sum + v; n = n + 1 }
-            }
-            means push((n > 0) ifTrue { sum / n } ifFalse { 0 })
-        }
-
-        "Column avgs: ${means}" println
-
-        means
-    }
-
-    // replace 0s in the missing-data columns with the given column means
-    impute = { |data, means|
-        rows = data toArray
-        rows each { |row|
-            missingCols each { |c|
-                ((row at(c)) == 0) ifTrue { row setAt(c, means at(c)) }
-            }
-        }
-        AnnData fromArray(rows)
-    }
-
-    // impute and standardize every split using statistics from the 
-    // training split only
+    // fill the missing values of every split with the training split's
+    // column means
     clean = { |train_data, val_data, test_data|
-        "Cleaning data (impute 0s, standardize)..." println
-        means = imputeMeans(train_data)
-        train_data = impute(train_data, means)
-        val_data = impute(val_data, means)
-        test_data = impute(test_data, means)
+        "Cleaning data (impute missing values)..." println
 
-        // z-score the feature columns, (x - mean) / std, with the training split's
-        // statistics. The label column (the last) gets mean 0 and std 1: left as it is.
-        mu = train_data mean
-        sigma = train_data std
-        mu setAt(feature_count, 0)
-        sigma setAt(feature_count, 1)
-        [train_data standardize(mu, sigma), val_data standardize(mu, sigma), test_data standardize(mu, sigma)]
+        // the mean of each column with missing values (nil is skipped)
+        means = train_data select(missingCols) mean
+        "Column means: ${means}" println
+
+        [train_data fillNil(means), val_data fillNil(means), test_data fillNil(means)]
     }
 ```
 
 ## Splitting the data
 
 Now that we have a method for cleaning the data, we can split the full dataset into cleaned **training**, **validation** and **testing** groups. The rows are shuffled first (with a fixed random seed, so the report gives the same results every time it is built), because the split otherwise takes the rows in the order they appear in the file. We use an 80/10/10 split for this analysis. A 70/20/10 split could also have been used. Given the limited data size, more training data was prioritized.
+
+The shuffle uses Clay-ann's random number generator, the same one that sets the network's starting weights, so a single seed makes the whole analysis repeatable. Shuffling a one-column table of row numbers gives the new row order, and `take` puts the frame's rows in that order.
+
+Finally, `toAnn` turns each split into the inputs (the 8 features) and targets (`Outcome`) that the network trains on, as Clay-ann tables. The inputs are then standardized (z-scored) to mean 0 and standard deviation 1, again with the training split's statistics. Clay-ann's tables do this in double precision.
 
 ```clay
     // seed the random number generator so the shuffle, the weight initialization and the
@@ -259,39 +205,47 @@ Now that we have a method for cleaning the data, we can split the full dataset i
 
     // shuffle, then split into 80% train, 10% validation (early stopping), 10% test.
     // (split alone takes the rows in file order, so shuffle first.)
-    split = { |data|
-        [train_data, rest] = (data shuffle) split(0.8)
+    split = { |frame|
+        order = ((AnnData fromArray((0..(frame rows - 1)) map { |i| [i] })) shuffle toArray) map { |r| (r at(0)) toInt }
+        [train_data, rest] = (frame take(order)) split(0.8)
         [val_data, test_data] = rest split(0.5)
         [train_data, val_data, test_data]
     }
 
-    [train_data, val_data, test_data] = split(data)
+    [train_data, val_data, test_data] = split(marked)
     [train_data, val_data, test_data] = clean(train_data, val_data, test_data)
 
-    x_train = train_data columns(0, feature_count)
-    y_train = train_data column(feature_count)
+    // inputs and targets as Clay-ann tables
+    toTables = { |frame|
+        (frame toAnn(#{label: "Outcome", features: features})) map { |rows| AnnData fromArray(rows) }
+    }
+    [x_train, y_train] = toTables(train_data)
+    [x_val, y_val] = toTables(val_data)
+    [x_test, y_test] = toTables(test_data)
 
-    x_val = val_data columns(0, feature_count)
-    y_val = val_data column(feature_count)
-
-    x_test = test_data columns(0, feature_count)
-    y_test = test_data column(feature_count)
-
+    // z-score the inputs, (x - mean) / std, with the training split's statistics
+    mu = x_train mean
+    sigma = x_train std
+    x_train = x_train standardize(mu, sigma)
+    x_val = x_val standardize(mu, sigma)
+    x_test = x_test standardize(mu, sigma)
 ```
 
 ## Feature correlations
 
-Before investing in modelling and training, it helps to gain an understanding of how the features relate to each other and to the outcome. @fig-corr shows the Pearson correlation of every pair of columns in the cleaned training data (the last row and column is the diabetes outcome). From this view, we can see that measured blood glucose levels has, by far, the strongest link with the outcome, and that several features move together (age and pregnancies, skin thickness and BMI).
+Before investing in modelling and training, it helps to gain an understanding of how the features relate to each other and to the outcome. @fig-corr shows the Pearson correlation of every pair of columns in the imputed training data (the last row and column is the diabetes outcome). Each column's mean and standard deviation come from the frame, and the products of the deviations from the means are summed over the rows. From this view, we can see that measured blood glucose levels has, by far, the strongest link with the outcome, and that several features move together (age and pregnancies, skin thickness and BMI).
 
 ```{clay #fig-corr caption="Correlation matrix of the features and the outcome (training split)."}
 corr_names = features + ["Outcome"]
-corr_rows = train_data toArray
 corr_n = corr_names size
-corr_count = corr_rows size
+corr_count = train_data rows
 
 // each column's mean and standard deviation (over all corr_count rows, as Pearson's r needs)
 corr_mean = train_data mean
-corr_sd = train_data std
+corr_sd = train_data std(0)
+
+// each column minus its mean
+corr_dev = corr_names map { |name| (train_data col(name) - corr_mean get(name)) toArray }
 
 corr_matrix = []
 corr_n times { |a|
@@ -299,10 +253,10 @@ corr_n times { |a|
 
     corr_n times { |b|
         cov = 0
-        corr_rows each { |row|
-            cov = cov + ((row at(a)) - (corr_mean at(a))) * ((row at(b)) - (corr_mean at(b)))
-        }
-        line push((cov / corr_count) / ((corr_sd at(a)) * (corr_sd at(b))))
+        da = corr_dev at(a)
+        db = corr_dev at(b)
+        corr_count times { |r| cov = cov + (da at(r)) * (db at(r)) }
+        line push((cov / corr_count) / ((corr_sd get(corr_names at(a))) * (corr_sd get(corr_names at(b)))))
     }
 
     corr_matrix push(line)
