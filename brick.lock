@@ -9,7 +9,7 @@
     "knit": {
       "url": "github.com/mseminatore/clay-knit",
       "version": "latest",
-      "resolved": "04c206b5c1b8c0a970b9ded8f4182f89e3e619c2"
+      "resolved": "a2b01a0c47193e9c76be1137cece54f4c7ddc96f"
     },
     "dataframe": {
       "url": "github.com/mseminatore/clay-dataframe@v0.1.0",
@@ -17,15 +17,15 @@
       "resolved": "1e972949bcab5cb2094d4c83e9386ea58111f01e"
     },
     "plot": {
-      "url": "github.com/mseminatore/clay-plot@v0.9.4",
-      "version": "v0.9.4",
-      "resolved": "ec5657fe881da469e27b503ea187839ec18aadf7",
+      "url": "github.com/mseminatore/clay-plot@v0.9.6",
+      "version": "v0.9.6",
+      "resolved": "ebc950671b159778ebbc9bbfa302e7c9abef4017",
       "dependency_of": "knit"
     },
     "pdf": {
-      "url": "github.com/mseminatore/clay-pdf@v0.3.2",
-      "version": "v0.3.2",
-      "resolved": "12b81f43e74743385ea1b4628484f972adc9feb0",
+      "url": "github.com/mseminatore/clay-pdf@v0.4.1",
+      "version": "v0.4.1",
+      "resolved": "a6f70dd9e73892837dd0291744e71571f784c07a",
       "dependency_of": "knit"
     },
     "image": {
