@@ -12,9 +12,9 @@
       "resolved": "a2b01a0c47193e9c76be1137cece54f4c7ddc96f"
     },
     "dataframe": {
-      "url": "github.com/mseminatore/clay-dataframe@v0.1.0",
-      "version": "v0.1.0",
-      "resolved": "1e972949bcab5cb2094d4c83e9386ea58111f01e"
+      "url": "github.com/mseminatore/clay-dataframe@v0.1.5",
+      "version": "v0.1.5",
+      "resolved": "6cbf08600eba6a8c3f9b50a5d545bd3aeb402147"
     },
     "plot": {
       "url": "github.com/mseminatore/clay-plot@v0.9.6",
