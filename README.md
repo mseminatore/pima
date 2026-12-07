@@ -30,6 +30,21 @@ against the 65% baseline, with a ROC AUC of 0.886. The report adds a confusion m
 permutation feature importance (glucose matters most), and a PCA view of what the last hidden
 layer learned.
 
+### Compared with simpler models
+
+With [clay-learn](https://github.com/mseminatore/clay-learn), the report also scores the network
+against a baseline and k-nearest neighbours by 5-fold stratified cross-validation over all 768
+patients, with the missing values filled and the features standardized inside each fold:
+
+| Model | Accuracy | F1 | ROC AUC |
+|---|---|---|---|
+| Baseline (always "no diabetes") | 65.1% | 0 | 0.500 |
+| k-NN (k = 51, distance-weighted, chosen by grid search) | 75.4% | 0.592 | 0.825 ± 0.026 |
+| Network | 75.3% | 0.622 | 0.816 ± 0.036 |
+
+The network and k-NN are level within the spread across folds. The cross-validated AUC is also
+lower than the single 77-patient test split's 0.886, which happened to be an easy one.
+
 ### Quantized models
 
 The report also tests how well the network survives being shrunk for small devices. Each format
@@ -49,10 +64,11 @@ points of accuracy, so read only the large differences.
 
 ## Running it
 
-You need [Clay](https://github.com/mseminatore/clay). From this folder:
+You need [Clay](https://github.com/mseminatore/clay) 0.3.18 or later: the knitted report compiles to more
+top-level code than earlier versions allowed. From this folder:
 
 ```sh
-clay bricks install          # fetches clay-ann, clay-knit and their dependencies into bricks/
+clay bricks install          # fetches clay-ann, clay-dataframe, clay-learn, clay-knit and their dependencies into bricks/
 clay src/main.clay           # trains the model and prints its accuracy
 clay knit.clay               # knits report.md into report.pdf
 clay knit.clay --html        # or into report.html, with interactive figures

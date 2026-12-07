@@ -25,6 +25,8 @@ The Neural Network framework used for this project is called [Clay-ann](https://
 
 The data is loaded, explored and cleaned with the [Clay-dataframe](https://github.com/mseminatore/clay-dataframe) brick, which holds a table as named, typed columns that can be selected, filtered, grouped, summarized and plotted, much like Python's pandas.
 
+The network is scored, and compared with simpler models, with the [Clay-learn](https://github.com/mseminatore/clay-learn) brick, which brings the rest of a machine learning toolkit, in the spirit of Python's scikit-learn: metrics, cross-validation, grid search and classical models such as k-nearest neighbours.
+
 This report was generated using the [Clay-knit](https://github.com/mseminatore/clay-knit) brick, which in turn uses the [Clay-pdf](https://github.com/mseminatore/clay-pdf) and [Clay-plot](https://github.com/mseminatore/clay-plot) bricks. `Knitting` reports is a concept inspired by the R programming language where a markdown file contains snippets of code that are intermixed with text narrative. The code is executed in chunks with the output visible and available for generating inline tables and figures.
 
 # The Dataset
@@ -34,9 +36,10 @@ The Pima dataset describes the medical records for a sampling of Pima Indians. F
 The dataset contains a total of 8 real-valued features, and one class variable (0: negative and 1: positive for diabetes). Below, we setup the project in Clay, naming the 8 features provided in the dataset:
 
 ```clay
-// import the Clay-ann and Clay-dataframe bricks
+// import the Clay-ann, Clay-dataframe and Clay-learn bricks
 import("ann")
 import("dataframe")
+import("learn")
 
 // name the feature columns
 features = [
@@ -320,19 +323,12 @@ As can be seen from the model summary above, the total parameter count of our mo
 Having cleaned the data, and defined our network model, it is time to train against the data. Note that a validation dataset was used to determine how well the model performs against data it has not seen. Providing validation data also enables early-stopping. When the network finds that validation loss fails to improve over a number of epochs, training halts, and the network weights are restored to the best values.
 
 ```clay
-    // fraction of rows classified correctly, thresholding the sigmoid output at 0.5.
+    // the network's predictions, 0 or 1, thresholding the sigmoid output at 0.5.
     // (net accuracy() argmaxes over output columns, which is always "class 0" with a single output.)
-    accuracy = { |x, y|
-        xs = x toArray
-        ys = y toArray
-        correct = 0
-        xs size times { |i|
-            p = net predict(xs at(i))
-            guess = ((p at(0)) >= 0.5) ifTrue { 1 } ifFalse { 0 }
-            (guess == ((ys at(i)) at(0))) ifTrue { correct = correct + 1 }
-        }
-        (correct * 1.0) / xs size
-    }
+    predict01 = { |x| ((net predictBatch(x)) toArray) map { |p| ((p at(0)) >= 0.5) ifTrue { 1 } ifFalse { 0 } } }
+
+    // fraction of rows classified correctly
+    accuracy = { |x, y| Learn accuracy(y, predict01(x)) }
 
     train = { |x_train, y_train, x_val, y_val|
         net validation(x_val, y_val)
@@ -374,19 +370,12 @@ The test split (10% of the total rows) was held out of both training and early s
 test_probs = (net predictBatch(x_test)) toArray
 test_truth = y_test toArray
 
-tn = 0
-fp = 0
-fn = 0
-tp = 0
-
-test_probs size times { |k|
-    guess = (((test_probs at(k)) at(0)) >= 0.5) ifTrue { 1 } ifFalse { 0 }
-    actual = (test_truth at(k)) at(0)
-    ((actual == 0) && (guess == 0)) ifTrue { tn = tn + 1 }
-    ((actual == 0) && (guess == 1)) ifTrue { fp = fp + 1 }
-    ((actual == 1) && (guess == 0)) ifTrue { fn = fn + 1 }
-    ((actual == 1) && (guess == 1)) ifTrue { tp = tp + 1 }
-}
+// rows: actual 0, 1; columns: predicted 0, 1
+cm = (Learn confusionMatrix(test_truth, predict01(x_test))) get("matrix")
+tn = (cm at(0)) at(0)
+fp = (cm at(0)) at(1)
+fn = (cm at(1)) at(0)
+tp = (cm at(1)) at(1)
 
 Plot figure(#{figsize: [4.5, 4]})
 Plot confusionMatrix([[tn, fp], [fn, tp]], #{labels: ["No diabetes", "Diabetes"], title: "Test set"})
@@ -492,12 +481,8 @@ Rounding weights this coarsely loses information, so each low-bit format is test
     // score a model on the test split: [accuracy, AUC]
     score = { |m|
         q_scores = (x_test toArray) map { |row| (m predict(row)) at(0) }
-        q_correct = 0
-        q_scores size times { |k|
-            q_guess = ((q_scores at(k)) >= 0.5) ifTrue { 1 } ifFalse { 0 }
-            (q_guess == (test_labels at(k))) ifTrue { q_correct = q_correct + 1 }
-        }
-        [(q_correct * 1.0) / q_scores size, (PlotML rocCurve(q_scores, test_labels)) get("auc")]
+        q_guesses = q_scores map { |p| (p >= 0.5) ifTrue { 1 } ifFalse { 0 } }
+        [Learn accuracy(test_labels, q_guesses), Learn rocAuc(test_labels, q_scores)]
     }
 
     // the trained float network, saved so each format starts from a copy of it
@@ -553,3 +538,110 @@ q_names = ["Accuracy", "AUC"]
 The int8 network scores the same as the float one: 8 bits are plenty for these weights, so int8 cuts the weights to a quarter of their size for free. The lower-bit formats hold up too. Rounded straight after training, int4 and ternary lose a little AUC, which fine-tuning mostly gets back. Binary weights lose nothing measurable here: with the hidden layers in just 32 bytes, the binary network scores as well as the float one, and after fine-tuning nominally better.
 
 With only 77 test patients, one patient is 1.3 points of accuracy, so differences of a point or two between formats, including binary edging out float32, are noise and not a real gain. What the figure does show is that this small problem leaves a lot of slack in the weights: even a hidden layer of ±1 values and one scale per layer keeps the test AUC at about the level of the float network, and well above the 65% baseline. A larger network or a harder problem would likely be less forgiving.
+
+# Comparing Models
+
+The test split used so far is small: with only 77 patients, one patient is 1.3 points of accuracy, so a different shuffle could move the results by several points. And the network is only one of the models that could be used. To judge whether it earns its keep, this section compares it with two simpler models, on the same footing, using the [Clay-learn](https://github.com/mseminatore/clay-learn) brick:
+
+- A **baseline** that ignores the measurements and always predicts the most common class, "no diabetes". This is the 65% bar from @fig-balance, and the score any model must beat.
+- **k-nearest neighbours** (k-NN), which predicts the outcome most common among the *k* training patients whose measurements are closest. It has no weights to train: its only choices are *k*, and whether nearer patients count more.
+- The **network** from above, with the same layers, trained for the `{clay} net bestEpoch` epochs that early stopping chose.
+
+Instead of one split, each model is scored by **5-fold stratified cross-validation** over all 768 patients. The patients are dealt into 5 folds, each with the same balance of classes, and each model is trained 5 times: on 4 of the folds, then tested on the fifth. Every patient is a test patient exactly once, and the spread of the 5 scores shows how much the result depends on which patients were held out.
+
+The cleaning has to happen inside each fold, from that fold's training rows only, or the test rows' statistics would leak into training. Clay-learn does this with a `pipeline`: the imputing and standardizing steps are fitted on each fold's training rows, then applied to its test rows. The imputing step fills each missing value with its column's mean, as the cleaning above does. Clay-learn has a k-NN imputer, but a mean imputer takes only a few lines, since any object with `fit` and `transform` can be a step in a pipeline:
+
+```clay
+// every patient as a row of the 8 features (nil where missing), and the outcomes
+cv_columns = features map { |name| (marked col(name)) toArray }
+x_all = (0..(marked rows - 1)) map { |i| cv_columns map { |c| c at(i) } }
+y_all = (marked col("Outcome")) toArray
+
+// a pipeline step that fills each nil with its column's mean over the rows
+// it was fitted on
+MeanImputer = Object clone {
+    means = nil
+    fit(x) {
+        means = (0..((x at(0)) size - 1)) map { |j|
+            vals = (x map { |r| r at(j) }) filter { |v| v != nil }
+            (vals reduce(0.0) { |a, v| a + v }) / vals size
+        }
+        self
+    }
+    transform(x) { x map { |r| (0..(r size - 1)) map { |j| (r at(j)) ?? (means at(j)) } } }
+}
+
+// cross-validation options: the same 5 stratified folds for every model
+// (seeded, so they repeat), scored by the metric(s) given
+cv_opts = { |metric| #{k: 5, seed: 7, metric: metric} }
+```
+
+## Choosing k
+
+k-NN's choices are made with a grid search: each combination of *k* and weighting is cross-validated on the same folds, and the one with the highest ROC AUC wins. Scaling matters for k-NN, which adds up the differences in every feature, so standardizing is part of its pipeline.
+
+```{clay #fig-knn caption="Cross-validated ROC AUC of k-NN by number of neighbours (mean and standard deviation over the 5 folds)."}
+knn_search = Learn gridSearch({ |p|
+    Learn pipeline([MeanImputer clone, Learn standardScaler, Learn knnClassifier(p)])
+}, #{k: [11, 21, 31, 51, 71], weights: ["uniform", "distance"]}, x_all, y_all, cv_opts("rocAuc"))
+best_knn = knn_search get("best")
+
+Plot figure(#{figsize: [6, 3.5]})
+["uniform", "distance"] each { |w|
+    runs = (knn_search get("results")) filter { |r| ((r get("params")) get("weights")) == w }
+    Plot errorbar(runs map { |r| (r get("params")) get("k") }, runs map { |r| r get("mean") },
+                  #{yerr: runs map { |r| r get("std") }, fmt: "o-", capsize: 3, label: w})
+}
+Plot xlabel("k (neighbours)")
+Plot ylabel("ROC AUC")
+Plot legend(#{loc: "lower right"})
+Plot title("Choosing k")
+```
+
+## How they compare
+
+With *k* = `{clay} best_knn get("k")` and `{clay} best_knn get("weights")` weights, the three models are cross-validated on the same folds and scored by accuracy, F1 (the balance of precision and recall on the diabetic class) and ROC AUC:
+
+```clay
+// the network from above, built afresh for each fold
+cv_network = {
+    n = Ann network(#{"loss": "cross_entropy", "epochs": net bestEpoch, "quiet": true})
+    n input(feature_count)
+    n dense(feature_count * 2, "relu")
+    n dense(feature_count, "relu")
+    n output(1, "sigmoid")
+    n
+}
+
+model_names = ["Baseline", "k-NN", "Network"]
+model_builds = [
+    { Learn pipeline([MeanImputer clone, Learn baseline]) },
+    { Learn pipeline([MeanImputer clone, Learn standardScaler, Learn knnClassifier(best_knn)]) },
+    { Learn pipeline([MeanImputer clone, Learn standardScaler, Learn annClassifier(cv_network, #{seed: 42})]) }
+]
+cv_results = model_builds map { |build|
+    Learn crossValidate(build, x_all, y_all, cv_opts(["accuracy", "f1", "rocAuc"]))
+}
+
+// mean (and standard deviation) over the folds, to 3 places
+r3 = { |v| Math round(v * 1000) / 1000.0 }
+cv_mean = { |i, m| r3((cv_results at(i) get(m)) get("mean")) }
+cv_std = { |i, m| r3((cv_results at(i) get(m)) get("std")) }
+
+comparison = DataFrame fromColumns(#{
+    model: model_names,
+    accuracy: (0..2) map { |i| cv_mean(i, "accuracy") },
+    f1: (0..2) map { |i| cv_mean(i, "f1") },
+    rocAuc: (0..2) map { |i| cv_mean(i, "rocAuc") },
+    aucStd: (0..2) map { |i| cv_std(i, "rocAuc") }
+})
+comparison println
+```
+
+Both models clearly beat the baseline, and they score almost the same. The network's accuracy is `{clay} cv_mean(2, "accuracy")` against k-NN's `{clay} cv_mean(1, "accuracy")`, and its ROC AUC `{clay} cv_mean(2, "rocAuc")` against `{clay} cv_mean(1, "rocAuc")`. Those differences are well inside the spread across the folds (an AUC standard deviation of `{clay} cv_std(2, "rocAuc")` for the network and `{clay} cv_std(1, "rocAuc")` for k-NN), so on this dataset the network has no measurable edge over a model with nothing to train. The network's F1 is a little higher (`{clay} cv_mean(2, "f1")` against `{clay} cv_mean(1, "f1")`): at the 0.5 threshold it catches a few more of the diabetic patients. Like the confusion matrix, F1 depends on that threshold.
+
+@fig-knn shows how the k-NN choice was made. The score improves from 11 neighbours to 21, then levels off: from 21 on, every setting scores within about 0.003 of the best, far less than the spread across folds, and weighting nearer patients more makes little difference. The grid search picked `{clay} best_knn get("k")`, but any *k* from 21 up would have done as well.
+
+The cross-validated scores are also lower than the single test split suggested, where the network's ROC AUC was `{clay} r3(Learn rocAuc(test_labels, test_scores))`. That split happened to be on the easy side, which is the variability a 77-patient test set brings. Testing on every patient, as 5-fold cross-validation does, gives the more reliable estimate.
+
+This is a common outcome on small tabular datasets: with 768 patients and 8 measurements, there is little structure for a network to find that a simpler model misses. The network remains the better choice where its other strengths matter, such as running in a few hundred bytes after quantization, as the previous section showed.

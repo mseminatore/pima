@@ -16,6 +16,11 @@
       "version": "v0.1.5",
       "resolved": "6cbf08600eba6a8c3f9b50a5d545bd3aeb402147"
     },
+    "learn": {
+      "url": "github.com/mseminatore/clay-learn@v0.1.0",
+      "version": "v0.1.0",
+      "resolved": "206c6dd165a8d35dbb49c8841e620c27f00a3bb0"
+    },
     "plot": {
       "url": "github.com/mseminatore/clay-plot@v0.9.6",
       "version": "v0.9.6",

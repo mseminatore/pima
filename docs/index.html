@@ -32,7 +32,7 @@ hr{border:none;border-top:1px solid #c0c0c0;margin:2em 0}.missing{color:#aa0000;
 <header>
 <h1 class="title">An Analysis of the Pima Indian Diabetes Dataset</h1>
 <p class="author">Mark Seminatore</p>
-<p class="date">12-02-2026</p>
+<p class="date">12-06-2026</p>
 </header>
 <h1 id="introduction">Introduction</h1>
 <p>This is a report summarizing a data analysis conducted on a benchmark machine learning dataset used to predict whether a patient has diabetes based on a collection of diagnostic measurements. Originally compiled by the National Institute of Diabetes and Digestive and Kidney Diseases (NIDDK), it contains data for <strong>768</strong> female patients, aged 21 and older, of Pima Indian heritage living near Phoenix, Arizona.</p>
@@ -42,13 +42,15 @@ hr{border:none;border-top:1px solid #c0c0c0;margin:2em 0}.missing{color:#aa0000;
 <blockquote><p>The Clay language shares many traits with Smalltalk and Io.</p></blockquote>
 <p>The Neural Network framework used for this project is called <a href="https://github.com/mseminatore/clay-ann">Clay-ann</a>. Clay-ann is ann add-on <code>brick</code> (a Clay package). Clay-ann is a native code brick that wraps the C artificial neural network library <a href="https://github.com/mseminatore/ann">libann</a>.</p>
 <p>The data is loaded, explored and cleaned with the <a href="https://github.com/mseminatore/clay-dataframe">Clay-dataframe</a> brick, which holds a table as named, typed columns that can be selected, filtered, grouped, summarized and plotted, much like Python's pandas.</p>
+<p>The network is scored, and compared with simpler models, with the <a href="https://github.com/mseminatore/clay-learn">Clay-learn</a> brick, which brings the rest of a machine learning toolkit, in the spirit of Python's scikit-learn: metrics, cross-validation, grid search and classical models such as k-nearest neighbours.</p>
 <p>This report was generated using the <a href="https://github.com/mseminatore/clay-knit">Clay-knit</a> brick, which in turn uses the <a href="https://github.com/mseminatore/clay-pdf">Clay-pdf</a> and <a href="https://github.com/mseminatore/clay-plot">Clay-plot</a> bricks. <code>Knitting</code> reports is a concept inspired by the R programming language where a markdown file contains snippets of code that are intermixed with text narrative. The code is executed in chunks with the output visible and available for generating inline tables and figures.</p>
 <h1 id="the-dataset">The Dataset</h1>
 <p>The Pima dataset describes the medical records for a sampling of Pima Indians. For each patient it records a number of diagnostic features and whether or not they had an onset of diabetes within five years.</p>
 <p>The dataset contains a total of 8 real-valued features, and one class variable (0: negative and 1: positive for diabetes). Below, we setup the project in Clay, naming the 8 features provided in the dataset:</p>
-<pre class="code"><code class="language-clay">// import the Clay-ann and Clay-dataframe bricks
+<pre class="code"><code class="language-clay">// import the Clay-ann, Clay-dataframe and Clay-learn bricks
 import(&quot;ann&quot;)
 import(&quot;dataframe&quot;)
+import(&quot;learn&quot;)
 
 // name the feature columns
 features = [
@@ -115,10 +117,10 @@ Plot barLabel(class_bars, #{fmt: &quot;%d&quot;})
 Plot ylabel(&quot;Patients&quot;)
 Plot title(&quot;Classes are not balanced&quot;)</code></pre>
 <figure id="fig-balance">
-<svg id="plt9621d1ff7ea7" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="350" viewBox="0 0 400 350" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="pltfffd8a7072bb" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="350" viewBox="0 0 400 350" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clip9673e73e-1"><rect x="66.79" y="37.5" width="294.05" height="280.56"/></clipPath>
-<g clip-path="url(#clip9673e73e-1)">
+<clipPath id="clip5d2ebcb0-1"><rect x="66.79" y="37.5" width="294.05" height="280.56"/></clipPath>
+<g clip-path="url(#clip5d2ebcb0-1)">
 <g class="plt-s" data-s="1">
 <rect x="80.15" y="50.86" width="118.81" height="267.2" fill="#4682b4"/>
 <rect x="228.67" y="174.84" width="118.81" height="143.22" fill="#ff6347"/>
@@ -149,7 +151,7 @@ Plot title(&quot;Classes are not balanced&quot;)</code></pre>
 <text transform="translate(25 177.78) rotate(-90)" y="-3.33" font-size="13.89" text-anchor="middle">Patients</text>
 <text x="213.81" y="25.17" font-size="16.67" text-anchor="middle">Classes are not balanced</text>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("plt9621d1ff7ea7");if(!svg)return;var D={a:[[66.79,37.5,294.05,280.56]],t:[[1,0,1,80.15,50.86,118.81,267.2,["","x: No diabetes","Patients: 500"],"#4682b4"],
+(function(){var svg=document.getElementById("pltfffd8a7072bb");if(!svg)return;var D={a:[[66.79,37.5,294.05,280.56]],t:[[1,0,1,80.15,50.86,118.81,267.2,["","x: No diabetes","Patients: 500"],"#4682b4"],
 [1,0,1,228.67,174.84,118.81,143.22,["","x: Diabetes","Patients: 268"],"#ff6347"]]},FS=13.89,R=13.89;var NS='http://www.w3.org/2000/svg',hidden={};function mk(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}var hl=mk('g',{'pointer-events':'none'}),tip=mk('g',{'pointer-events':'none'});var box=mk('rect',{rx:3,ry:3,fill:'#ffffff','fill-opacity':0.95,stroke:'#999999','stroke-width':1});var txt=mk('text',{'font-size':FS,fill:'#222222'});tip.appendChild(box);tip.appendChild(txt);tip.style.display='none';svg.appendChild(hl);svg.appendChild(tip);function fmt(v){if(v===null||v===undefined)return '-';var a=Math.abs(v);if(a!==0&&(a>=1e6||a<1e-4))return v.toExponential(3);return String(Number(v.toPrecision(4)));}function at(e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}function inAx(x,y){for(var i=D.a.length-1;i>=0;i--){var b=D.a[i];if(x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3])return i;}return -1;}function find(x,y){var ax=inAx(x,y);if(ax<0)return null;var best=null,bd=R*R,hit=null,i,t;for(i=0;i<D.t.length;i++){t=D.t[i];if(t[1]!==ax||hidden[t[2]])continue;if(t[0]===0){var dx=t[3]-x,dy=t[4]-y,d=dx*dx+dy*dy;if(d<=bd){bd=d;best={x:t[3],y:t[4],lines:t[5],c:t[6],k:'p'};}}else if(t[0]===1){if(x>=t[3]&&x<=t[3]+t[5]&&y>=t[4]&&y<=t[4]+t[6])hit={x:t[3],y:t[4],w:t[5],h:t[6],lines:t[7],c:t[8],k:'r'};}else if(t[0]===3){var ex=x-t[3],ey=t[4]-y,r=Math.sqrt(ex*ex+ey*ey);if(r>=t[5]&&r<=t[6]){var a=Math.atan2(ey,ex)*180/Math.PI,lo=Math.min(t[7],t[8]),hi=Math.max(t[7],t[8]);while(a<lo)a+=360;while(a>lo+360)a-=360;if(a<=hi)hit={x:x,y:y,lines:t[9],c:t[10],k:'w'};}}else if(t[0]===2&&!hit){if(x>=t[3]&&x<t[3]+t[5]&&y>=t[4]&&y<t[4]+t[6]){var cw=t[5]/t[8],ch=t[6]/t[7],c=Math.floor((x-t[3])/cw),rr=Math.floor((y-t[4])/ch),row=t[9]?t[7]-1-rr:rr;var v=t[10][row*t[8]+c],ls=[t[11]];ls.push((t[12]?t[12][row]:'row '+row)+', '+(t[13]?t[13][c]:'column '+c));ls.push('value: '+fmt(v));hit={x:t[3]+c*cw,y:t[4]+rr*ch,w:cw,h:ch,lines:ls,c:'#000000',k:'r'};}}}return best||hit;}function hide(){tip.style.display='none';while(hl.firstChild)hl.removeChild(hl.firstChild);}function show(h,x,y){while(hl.firstChild)hl.removeChild(hl.firstChild);if(h.k==='p')hl.appendChild(mk('circle',{cx:h.x,cy:h.y,r:FS*0.45,fill:'none',stroke:h.c||'#000000','stroke-width':2}));if(h.k==='r')hl.appendChild(mk('rect',{x:h.x,y:h.y,width:h.w,height:h.h,fill:'none',stroke:'#000000','stroke-width':1.5,'stroke-opacity':0.6}));while(txt.firstChild)txt.removeChild(txt.firstChild);var n=0;for(var i=0;i<h.lines.length;i++){var l=h.lines[i];if(l===''||l===null)continue;var s=mk('tspan',{x:0,dy:n===0?0:FS*1.25});if(i===0&&h.lines.length>1)s.setAttribute('font-weight','bold');s.textContent=l;txt.appendChild(s);n++;}if(n===0){hide();return;}tip.style.display='';var b=txt.getBBox(),p=FS*0.4;box.setAttribute('x',b.x-p);box.setAttribute('y',b.y-p);box.setAttribute('width',b.width+2*p);box.setAttribute('height',b.height+2*p);var W=svg.viewBox.baseVal.width,H=svg.viewBox.baseVal.height,tx=x+FS,ty=y+FS*1.5;if(tx+b.width+2*p>W)tx=x-FS-b.width-p;if(ty+b.height+p>H)ty=y-b.height-FS*0.5;if(tx<p)tx=p;if(ty<FS)ty=FS;tip.setAttribute('transform','translate('+tx+','+ty+')');}svg.addEventListener('mousemove',function(e){var p=at(e),h=find(p.x,p.y);if(h)show(h,p.x,p.y);else hide();});svg.addEventListener('mouseleave',hide);var items=svg.querySelectorAll('.plt-l');for(var j=0;j<items.length;j++){(function(it){it.addEventListener('click',function(){var s=it.getAttribute('data-s');hidden[s]=!hidden[s];var gs=svg.querySelectorAll('.plt-s[data-s=\''+s+'\']');for(var k=0;k<gs.length;k++)gs[k].style.display=hidden[s]?'none':'';it.style.opacity=hidden[s]?0.35:1;hide();});})(items[j]);}})();
 //]]></script>
 </svg>
@@ -167,10 +169,10 @@ Plot barLabel(bars, #{fmt: &quot;%d&quot;})
 Plot ylabel(&quot;Rows with 0&quot;)
 Plot title(&quot;Missing data by feature&quot;)</code></pre>
 <figure id="fig-zeros">
-<svg id="pltf12154831257" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="700" height="350" viewBox="0 0 700 350" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="pltb87de7285f57" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="700" height="350" viewBox="0 0 700 350" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clip58194c97-1"><rect x="66.79" y="37.5" width="611.45" height="280.56"/></clipPath>
-<g clip-path="url(#clip58194c97-1)">
+<clipPath id="clip22ae24be-1"><rect x="66.79" y="37.5" width="611.45" height="280.56"/></clipPath>
+<g clip-path="url(#clip22ae24be-1)">
 <g class="plt-s" data-s="1">
 <rect x="94.58" y="238.75" width="57.01" height="79.3" fill="#4682b4"/>
 <rect x="165.84" y="314.48" width="57.01" height="3.57" fill="#4682b4"/>
@@ -229,7 +231,7 @@ Plot title(&quot;Missing data by feature&quot;)</code></pre>
 <text transform="translate(25 177.78) rotate(-90)" y="-3.33" font-size="13.89" text-anchor="middle">Rows with 0</text>
 <text x="372.51" y="25.17" font-size="16.67" text-anchor="middle">Missing data by feature</text>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("pltf12154831257");if(!svg)return;var D={a:[[66.79,37.5,611.45,280.56]],t:[[1,0,1,94.58,238.75,57.01,79.3,["","x: Preg","Rows with 0: 111"],"#4682b4"],
+(function(){var svg=document.getElementById("pltb87de7285f57");if(!svg)return;var D={a:[[66.79,37.5,611.45,280.56]],t:[[1,0,1,94.58,238.75,57.01,79.3,["","x: Preg","Rows with 0: 111"],"#4682b4"],
 [1,0,1,165.84,314.48,57.01,3.57,["","x: Gluc","Rows with 0: 5"],"#4682b4"],
 [1,0,1,237.11,293.05,57.01,25,["","x: BP","Rows with 0: 35"],"#4682b4"],
 [1,0,1,308.37,155.88,57.01,162.17,["","x: Skin","Rows with 0: 227"],"#4682b4"],
@@ -255,10 +257,10 @@ feature_count times { |i|
     hist_ax title(features at(i), #{fontsize: 9})
 }</code></pre>
 <figure id="fig-hist">
-<svg id="plt957a18aa32fb" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="450" viewBox="0 0 900 450" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="plt0be824cefc60" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="450" viewBox="0 0 900 450" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clipafc8f175-1"><rect x="51.51" y="39.24" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clipafc8f175-1)">
+<clipPath id="clip3b548700-1"><rect x="51.51" y="39.24" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip3b548700-1)">
 <g class="plt-s" data-s="1">
 <rect x="58.67" y="72.91" width="7.16" height="121.54" fill="#4682b4"/>
 <rect x="65.82" y="46.63" width="7.16" height="147.82" fill="#4682b4"/>
@@ -297,8 +299,8 @@ feature_count times { |i|
 <line x1="46.65" y1="84.95" x2="51.51" y2="84.95" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="41.79" y="89.95" font-size="13.89" text-anchor="end">100</text>
 <text x="130.24" y="27.9" font-size="12.5" text-anchor="middle">Preg</text>
-<clipPath id="clipafc8f175-2"><rect x="272.34" y="39.24" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clipafc8f175-2)">
+<clipPath id="clip3b548700-2"><rect x="272.34" y="39.24" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip3b548700-2)">
 <g class="plt-s" data-s="2">
 <rect x="279.5" y="188.13" width="7.16" height="6.32" fill="#4682b4"/>
 <rect x="286.66" y="194.44" width="7.16" height="0" fill="#4682b4"/>
@@ -343,8 +345,8 @@ feature_count times { |i|
 <line x1="267.48" y1="68.1" x2="272.34" y2="68.1" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="262.62" y="73.1" font-size="13.89" text-anchor="end">100</text>
 <text x="351.07" y="27.9" font-size="12.5" text-anchor="middle">Gluc</text>
-<clipPath id="clipafc8f175-3"><rect x="493.18" y="39.24" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clipafc8f175-3)">
+<clipPath id="clip3b548700-3"><rect x="493.18" y="39.24" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip3b548700-3)">
 <g class="plt-s" data-s="3">
 <rect x="500.33" y="159.01" width="7.16" height="35.44" fill="#4682b4"/>
 <rect x="507.49" y="194.44" width="7.16" height="0" fill="#4682b4"/>
@@ -387,8 +389,8 @@ feature_count times { |i|
 <line x1="488.32" y1="42.58" x2="493.18" y2="42.58" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="483.45" y="47.58" font-size="13.89" text-anchor="end">150</text>
 <text x="571.91" y="27.9" font-size="12.5" text-anchor="middle">BP</text>
-<clipPath id="clipafc8f175-4"><rect x="714.01" y="39.24" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clipafc8f175-4)">
+<clipPath id="clip3b548700-4"><rect x="714.01" y="39.24" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip3b548700-4)">
 <g class="plt-s" data-s="4">
 <rect x="721.17" y="46.63" width="7.16" height="147.82" fill="#4682b4"/>
 <rect x="728.32" y="191.84" width="7.16" height="2.6" fill="#4682b4"/>
@@ -433,8 +435,8 @@ feature_count times { |i|
 <line x1="709.15" y1="64.21" x2="714.01" y2="64.21" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="704.29" y="69.21" font-size="13.89" text-anchor="end">200</text>
 <text x="792.74" y="27.9" font-size="12.5" text-anchor="middle">Skin</text>
-<clipPath id="clipafc8f175-5"><rect x="51.51" y="255.9" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clipafc8f175-5)">
+<clipPath id="clip3b548700-5"><rect x="51.51" y="255.9" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip3b548700-5)">
 <g class="plt-s" data-s="5">
 <rect x="58.67" y="263.29" width="7.16" height="147.82" fill="#4682b4"/>
 <rect x="65.82" y="376.68" width="7.16" height="34.43" fill="#4682b4"/>
@@ -477,8 +479,8 @@ feature_count times { |i|
 <line x1="46.65" y1="261.42" x2="51.51" y2="261.42" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="41.79" y="266.42" font-size="13.89" text-anchor="end">400</text>
 <text x="130.24" y="244.57" font-size="12.5" text-anchor="middle">Insulin</text>
-<clipPath id="clipafc8f175-6"><rect x="272.34" y="255.9" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clipafc8f175-6)">
+<clipPath id="clip3b548700-6"><rect x="272.34" y="255.9" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip3b548700-6)">
 <g class="plt-s" data-s="6">
 <rect x="279.5" y="399.5" width="7.16" height="11.61" fill="#4682b4"/>
 <rect x="286.66" y="411.11" width="7.16" height="0" fill="#4682b4"/>
@@ -519,8 +521,8 @@ feature_count times { |i|
 <line x1="267.48" y1="305.53" x2="272.34" y2="305.53" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="262.62" y="310.53" font-size="13.89" text-anchor="end">100</text>
 <text x="351.07" y="244.57" font-size="12.5" text-anchor="middle">BMI</text>
-<clipPath id="clipafc8f175-7"><rect x="493.18" y="255.9" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clipafc8f175-7)">
+<clipPath id="clip3b548700-7"><rect x="493.18" y="255.9" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip3b548700-7)">
 <g class="plt-s" data-s="7">
 <rect x="500.33" y="325.07" width="7.16" height="86.04" fill="#4682b4"/>
 <rect x="507.49" y="263.29" width="7.16" height="147.82" fill="#4682b4"/>
@@ -565,8 +567,8 @@ feature_count times { |i|
 <line x1="488.32" y1="264.03" x2="493.18" y2="264.03" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="483.45" y="269.03" font-size="13.89" text-anchor="end">200</text>
 <text x="571.91" y="244.57" font-size="12.5" text-anchor="middle">Pedigree</text>
-<clipPath id="clipafc8f175-8"><rect x="714.01" y="255.9" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clipafc8f175-8)">
+<clipPath id="clip3b548700-8"><rect x="714.01" y="255.9" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip3b548700-8)">
 <g class="plt-s" data-s="8">
 <rect x="721.17" y="263.29" width="7.16" height="147.82" fill="#4682b4"/>
 <rect x="728.32" y="302.6" width="7.16" height="108.51" fill="#4682b4"/>
@@ -610,7 +612,7 @@ feature_count times { |i|
 <text x="704.29" y="287.95" font-size="13.89" text-anchor="end">150</text>
 <text x="792.74" y="244.57" font-size="12.5" text-anchor="middle">Age</text>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("plt957a18aa32fb");if(!svg)return;var D={a:[[51.51,39.24,157.46,155.21],[272.34,39.24,157.46,155.21],[493.18,39.24,157.46,155.21],[714.01,39.24,157.46,155.21],[51.51,255.9,157.46,155.21],[272.34,255.9,157.46,155.21],[493.18,255.9,157.46,155.21],[714.01,255.9,157.46,155.21]],t:[[1,0,1,58.67,72.91,7.16,121.54,["Preg","x: 0 to 0.85","y: 111"],"#4682b4"],
+(function(){var svg=document.getElementById("plt0be824cefc60");if(!svg)return;var D={a:[[51.51,39.24,157.46,155.21],[272.34,39.24,157.46,155.21],[493.18,39.24,157.46,155.21],[714.01,39.24,157.46,155.21],[51.51,255.9,157.46,155.21],[272.34,255.9,157.46,155.21],[493.18,255.9,157.46,155.21],[714.01,255.9,157.46,155.21]],t:[[1,0,1,58.67,72.91,7.16,121.54,["Preg","x: 0 to 0.85","y: 111"],"#4682b4"],
 [1,0,1,65.82,46.63,7.16,147.82,["Preg","x: 0.85 to 1.7","y: 135"],"#4682b4"],
 [1,0,1,72.98,81.67,7.16,112.78,["Preg","x: 1.7 to 2.55","y: 103"],"#4682b4"],
 [1,0,1,80.14,112.32,7.16,82.12,["Preg","x: 2.55 to 3.4","y: 75"],"#4682b4"],
@@ -791,10 +793,10 @@ feature_count times { |i|
     (i == 0) ifTrue { cls_ax legend(#{fontsize: 7}) }
 }</code></pre>
 <figure id="fig-byclass">
-<svg id="pltcf3852cd87fb" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="450" viewBox="0 0 900 450" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="plt4ff1d64d0472" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="450" viewBox="0 0 900 450" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clip3444fcc6-1"><rect x="51.51" y="39.24" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clip3444fcc6-1)">
+<clipPath id="clip9f5fc7dd-1"><rect x="51.51" y="39.24" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip9f5fc7dd-1)">
 <g class="plt-s" data-s="1">
 <rect x="58.67" y="92.65" width="7.3" height="101.8" fill="#4682b4" opacity="0.6"/>
 <rect x="65.96" y="46.63" width="7.3" height="147.82" fill="#4682b4" opacity="0.6"/>
@@ -860,8 +862,8 @@ feature_count times { |i|
 <rect x="114.84" y="64.03" width="19.44" height="6.81" fill="#ff6347" opacity="0.6"/>
 <text x="142.06" y="70.93" font-size="9.72">Diabetes</text>
 </g>
-<clipPath id="clip3444fcc6-2"><rect x="272.34" y="39.24" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clip3444fcc6-2)">
+<clipPath id="clip9f5fc7dd-2"><rect x="272.34" y="39.24" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip9f5fc7dd-2)">
 <g class="plt-s" data-s="3">
 <rect x="279.5" y="192.9" width="9.42" height="1.54" fill="#4682b4" opacity="0.6"/>
 <rect x="288.92" y="186.75" width="9.42" height="7.7" fill="#4682b4" opacity="0.6"/>
@@ -916,8 +918,8 @@ feature_count times { |i|
 <line x1="267.48" y1="40.47" x2="272.34" y2="40.47" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="262.62" y="45.47" font-size="13.89" text-anchor="end">100</text>
 <text x="351.07" y="27.9" font-size="12.5" text-anchor="middle">Gluc</text>
-<clipPath id="clip3444fcc6-3"><rect x="493.18" y="39.24" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clip3444fcc6-3)">
+<clipPath id="clip9f5fc7dd-3"><rect x="493.18" y="39.24" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip9f5fc7dd-3)">
 <g class="plt-s" data-s="5">
 <rect x="500.33" y="192.08" width="9.54" height="2.37" fill="#4682b4" opacity="0.6"/>
 <rect x="509.88" y="194.44" width="9.54" height="0" fill="#4682b4" opacity="0.6"/>
@@ -968,8 +970,8 @@ feature_count times { |i|
 <line x1="488.32" y1="76.19" x2="493.18" y2="76.19" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="483.45" y="81.19" font-size="13.89" text-anchor="end">100</text>
 <text x="571.91" y="27.9" font-size="12.5" text-anchor="middle">BP</text>
-<clipPath id="clip3444fcc6-4"><rect x="714.01" y="39.24" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clip3444fcc6-4)">
+<clipPath id="clip9f5fc7dd-4"><rect x="714.01" y="39.24" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip9f5fc7dd-4)">
 <g class="plt-s" data-s="7">
 <rect x="721.17" y="171.7" width="5.5" height="22.74" fill="#4682b4" opacity="0.6"/>
 <rect x="726.66" y="120.54" width="5.5" height="73.91" fill="#4682b4" opacity="0.6"/>
@@ -1020,8 +1022,8 @@ feature_count times { |i|
 <line x1="709.15" y1="80.74" x2="714.01" y2="80.74" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="704.29" y="85.74" font-size="13.89" text-anchor="end">40</text>
 <text x="792.74" y="27.9" font-size="12.5" text-anchor="middle">Skin</text>
-<clipPath id="clip3444fcc6-5"><rect x="51.51" y="255.9" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clip3444fcc6-5)">
+<clipPath id="clip9f5fc7dd-5"><rect x="51.51" y="255.9" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip9f5fc7dd-5)">
 <g class="plt-s" data-s="9">
 <rect x="58.84" y="310.92" width="8.36" height="100.19" fill="#4682b4" opacity="0.6"/>
 <rect x="67.2" y="263.29" width="8.36" height="147.82" fill="#4682b4" opacity="0.6"/>
@@ -1076,8 +1078,8 @@ feature_count times { |i|
 <line x1="46.65" y1="279.72" x2="51.51" y2="279.72" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="41.79" y="284.72" font-size="13.89" text-anchor="end">80</text>
 <text x="130.24" y="244.57" font-size="12.5" text-anchor="middle">Insulin</text>
-<clipPath id="clip3444fcc6-6"><rect x="272.34" y="255.9" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clip3444fcc6-6)">
+<clipPath id="clip9f5fc7dd-6"><rect x="272.34" y="255.9" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip9f5fc7dd-6)">
 <g class="plt-s" data-s="11">
 <rect x="279.5" y="374.64" width="7.63" height="36.47" fill="#4682b4" opacity="0.6"/>
 <rect x="287.13" y="334.32" width="7.63" height="76.79" fill="#4682b4" opacity="0.6"/>
@@ -1134,8 +1136,8 @@ feature_count times { |i|
 <line x1="267.48" y1="257.53" x2="272.34" y2="257.53" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="262.62" y="262.53" font-size="13.89" text-anchor="end">80</text>
 <text x="351.07" y="244.57" font-size="12.5" text-anchor="middle">BMI</text>
-<clipPath id="clip3444fcc6-7"><rect x="493.18" y="255.9" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clip3444fcc6-7)">
+<clipPath id="clip9f5fc7dd-7"><rect x="493.18" y="255.9" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip9f5fc7dd-7)">
 <g class="plt-s" data-s="13">
 <rect x="500.33" y="288.92" width="9.17" height="122.2" fill="#4682b4" opacity="0.6"/>
 <rect x="509.51" y="263.29" width="9.17" height="147.82" fill="#4682b4" opacity="0.6"/>
@@ -1190,8 +1192,8 @@ feature_count times { |i|
 <line x1="488.32" y1="263.29" x2="493.18" y2="263.29" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="483.45" y="268.29" font-size="13.89" text-anchor="end">150</text>
 <text x="571.91" y="244.57" font-size="12.5" text-anchor="middle">Pedigree</text>
-<clipPath id="clip3444fcc6-8"><rect x="714.01" y="255.9" width="157.46" height="155.21"/></clipPath>
-<g clip-path="url(#clip3444fcc6-8)">
+<clipPath id="clip9f5fc7dd-8"><rect x="714.01" y="255.9" width="157.46" height="155.21"/></clipPath>
+<g clip-path="url(#clip9f5fc7dd-8)">
 <g class="plt-s" data-s="15">
 <rect x="721.17" y="263.29" width="9.54" height="147.82" fill="#4682b4" opacity="0.6"/>
 <rect x="730.71" y="326.19" width="9.54" height="84.92" fill="#4682b4" opacity="0.6"/>
@@ -1247,7 +1249,7 @@ feature_count times { |i|
 <text x="704.29" y="298.17" font-size="13.89" text-anchor="end">150</text>
 <text x="792.74" y="244.57" font-size="12.5" text-anchor="middle">Age</text>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("pltcf3852cd87fb");if(!svg)return;var D={a:[[51.51,39.24,157.46,155.21],[272.34,39.24,157.46,155.21],[493.18,39.24,157.46,155.21],[714.01,39.24,157.46,155.21],[51.51,255.9,157.46,155.21],[272.34,255.9,157.46,155.21],[493.18,255.9,157.46,155.21],[714.01,255.9,157.46,155.21]],t:[[1,0,1,58.67,92.65,7.3,101.8,["No diabetes","x: 0 to 0.8667","y: 73"],"#4682b4"],
+(function(){var svg=document.getElementById("plt4ff1d64d0472");if(!svg)return;var D={a:[[51.51,39.24,157.46,155.21],[272.34,39.24,157.46,155.21],[493.18,39.24,157.46,155.21],[714.01,39.24,157.46,155.21],[51.51,255.9,157.46,155.21],[272.34,255.9,157.46,155.21],[493.18,255.9,157.46,155.21],[714.01,255.9,157.46,155.21]],t:[[1,0,1,58.67,92.65,7.3,101.8,["No diabetes","x: 0 to 0.8667","y: 73"],"#4682b4"],
 [1,0,1,65.96,46.63,7.3,147.82,["No diabetes","x: 0.8667 to 1.733","y: 106"],"#4682b4"],
 [1,0,1,73.26,77.31,7.3,117.14,["No diabetes","x: 1.733 to 2.6","y: 84"],"#4682b4"],
 [1,0,1,80.56,127.51,7.3,66.94,["No diabetes","x: 2.6 to 3.467","y: 48"],"#4682b4"],
@@ -1585,10 +1587,10 @@ corr_n times { |a|
 
 Plot title(&quot;Feature correlations&quot;)</code></pre>
 <figure id="fig-corr">
-<svg id="plt5b35496802e5" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="700" height="600" viewBox="0 0 700 600" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="plt892e592edfaa" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="700" height="600" viewBox="0 0 700 600" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clip9b0ad5ce-1"><rect x="87.73" y="37.5" width="489.8" height="489.8"/></clipPath>
-<g clip-path="url(#clip9b0ad5ce-1)">
+<clipPath id="clip1a89987d-1"><rect x="87.73" y="37.5" width="489.8" height="489.8"/></clipPath>
+<g clip-path="url(#clip1a89987d-1)">
 <g class="plt-s" data-s="1">
 <image x="87.73" y="37.5" width="489.8" height="489.8" preserveAspectRatio="none" image-rendering="optimizeSpeed" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAIAAABv85FHAAAA/UlEQVR4XmPcwqJmfnYey88v3zhE/jMwfmXi/8/IKLFv1n9zJ8bXF4+cNE6yOdDFwMjE/ujaL2nVP/yiLO9fMN2+wgTUAZQ44lD2n5X9o7YD45/fH5hFmH58/W1oywQ0CqjD+tjko1a5bD8//bl4mvvfp5+SKszfPjMB7QAa9ZOD3+r4lGOWOQy2nkz//zH9/f2flY0JaDnQDq43DxiO7LQ6Me2YRRYzw58PrOLMH18z3rh6V/TPU6AdQKOAOoASx41TdM+v5v35ignoXKCrxJ6cZPn/m+Xvj49MwkCJy4ahTN+/ML4/tZPl4lGgq4CWA+0AGvVbRAYoccSxHACum3oX+D43PwAAAABJRU5ErkJggg=="/>
 </g>
@@ -1737,7 +1739,7 @@ Plot title(&quot;Feature correlations&quot;)</code></pre>
 <text x="620.59" y="42.5" font-size="13.89">1.00</text>
 <text transform="translate(668.71 282.4) rotate(-90)" y="10.56" font-size="13.89" text-anchor="middle">Pearson r</text>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("plt5b35496802e5");if(!svg)return;var D={a:[[87.73,37.5,489.8,489.8]],t:[[2,0,1,87.73,37.5,489.8,489.8,9,9,0,[1,0.127991,0.192607,0.080174,0.072099,−0.018719,−0.024335,0.520943,0.189781,0.127991,1,0.229462,0.222619,0.433518,0.245724,0.146762,0.264864,0.48461,0.192607,0.229462,1,0.189916,0.10878,0.275324,0.019366,0.31915,0.179259,0.080174,0.222619,0.189916,1,0.183298,0.542868,0.103852,0.13477,0.243901,0.072099,0.433518,0.10878,0.183298,1,0.17329,0.118214,0.162559,0.21187,−0.018719,0.245724,0.275324,0.542868,0.17329,1,0.144391,0.027233,0.321368,−0.024335,0.146762,0.019366,0.103852,0.118214,0.144391,1,0.047792,0.17792,0.520943,0.264864,0.31915,0.13477,0.162559,0.027233,0.047792,1,0.236447,0.189781,0.48461,0.179259,0.243901,0.21187,0.321368,0.17792,0.236447,1],"Pearson r",["Preg","Gluc","BP","Skin","Insulin","BMI","Pedigree","Age","Outcome"],["Preg","Gluc","BP","Skin","Insulin","BMI","Pedigree","Age","Outcome"]]]},FS=13.89,R=13.89;var NS='http://www.w3.org/2000/svg',hidden={};function mk(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}var hl=mk('g',{'pointer-events':'none'}),tip=mk('g',{'pointer-events':'none'});var box=mk('rect',{rx:3,ry:3,fill:'#ffffff','fill-opacity':0.95,stroke:'#999999','stroke-width':1});var txt=mk('text',{'font-size':FS,fill:'#222222'});tip.appendChild(box);tip.appendChild(txt);tip.style.display='none';svg.appendChild(hl);svg.appendChild(tip);function fmt(v){if(v===null||v===undefined)return '-';var a=Math.abs(v);if(a!==0&&(a>=1e6||a<1e-4))return v.toExponential(3);return String(Number(v.toPrecision(4)));}function at(e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}function inAx(x,y){for(var i=D.a.length-1;i>=0;i--){var b=D.a[i];if(x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3])return i;}return -1;}function find(x,y){var ax=inAx(x,y);if(ax<0)return null;var best=null,bd=R*R,hit=null,i,t;for(i=0;i<D.t.length;i++){t=D.t[i];if(t[1]!==ax||hidden[t[2]])continue;if(t[0]===0){var dx=t[3]-x,dy=t[4]-y,d=dx*dx+dy*dy;if(d<=bd){bd=d;best={x:t[3],y:t[4],lines:t[5],c:t[6],k:'p'};}}else if(t[0]===1){if(x>=t[3]&&x<=t[3]+t[5]&&y>=t[4]&&y<=t[4]+t[6])hit={x:t[3],y:t[4],w:t[5],h:t[6],lines:t[7],c:t[8],k:'r'};}else if(t[0]===3){var ex=x-t[3],ey=t[4]-y,r=Math.sqrt(ex*ex+ey*ey);if(r>=t[5]&&r<=t[6]){var a=Math.atan2(ey,ex)*180/Math.PI,lo=Math.min(t[7],t[8]),hi=Math.max(t[7],t[8]);while(a<lo)a+=360;while(a>lo+360)a-=360;if(a<=hi)hit={x:x,y:y,lines:t[9],c:t[10],k:'w'};}}else if(t[0]===2&&!hit){if(x>=t[3]&&x<t[3]+t[5]&&y>=t[4]&&y<t[4]+t[6]){var cw=t[5]/t[8],ch=t[6]/t[7],c=Math.floor((x-t[3])/cw),rr=Math.floor((y-t[4])/ch),row=t[9]?t[7]-1-rr:rr;var v=t[10][row*t[8]+c],ls=[t[11]];ls.push((t[12]?t[12][row]:'row '+row)+', '+(t[13]?t[13][c]:'column '+c));ls.push('value: '+fmt(v));hit={x:t[3]+c*cw,y:t[4]+rr*ch,w:cw,h:ch,lines:ls,c:'#000000',k:'r'};}}}return best||hit;}function hide(){tip.style.display='none';while(hl.firstChild)hl.removeChild(hl.firstChild);}function show(h,x,y){while(hl.firstChild)hl.removeChild(hl.firstChild);if(h.k==='p')hl.appendChild(mk('circle',{cx:h.x,cy:h.y,r:FS*0.45,fill:'none',stroke:h.c||'#000000','stroke-width':2}));if(h.k==='r')hl.appendChild(mk('rect',{x:h.x,y:h.y,width:h.w,height:h.h,fill:'none',stroke:'#000000','stroke-width':1.5,'stroke-opacity':0.6}));while(txt.firstChild)txt.removeChild(txt.firstChild);var n=0;for(var i=0;i<h.lines.length;i++){var l=h.lines[i];if(l===''||l===null)continue;var s=mk('tspan',{x:0,dy:n===0?0:FS*1.25});if(i===0&&h.lines.length>1)s.setAttribute('font-weight','bold');s.textContent=l;txt.appendChild(s);n++;}if(n===0){hide();return;}tip.style.display='';var b=txt.getBBox(),p=FS*0.4;box.setAttribute('x',b.x-p);box.setAttribute('y',b.y-p);box.setAttribute('width',b.width+2*p);box.setAttribute('height',b.height+2*p);var W=svg.viewBox.baseVal.width,H=svg.viewBox.baseVal.height,tx=x+FS,ty=y+FS*1.5;if(tx+b.width+2*p>W)tx=x-FS-b.width-p;if(ty+b.height+p>H)ty=y-b.height-FS*0.5;if(tx<p)tx=p;if(ty<FS)ty=FS;tip.setAttribute('transform','translate('+tx+','+ty+')');}svg.addEventListener('mousemove',function(e){var p=at(e),h=find(p.x,p.y);if(h)show(h,p.x,p.y);else hide();});svg.addEventListener('mouseleave',hide);var items=svg.querySelectorAll('.plt-l');for(var j=0;j<items.length;j++){(function(it){it.addEventListener('click',function(){var s=it.getAttribute('data-s');hidden[s]=!hidden[s];var gs=svg.querySelectorAll('.plt-s[data-s=\''+s+'\']');for(var k=0;k<gs.length;k++)gs[k].style.display=hidden[s]?'none':'';it.style.opacity=hidden[s]?0.35:1;hide();});})(items[j]);}})();
+(function(){var svg=document.getElementById("plt892e592edfaa");if(!svg)return;var D={a:[[87.73,37.5,489.8,489.8]],t:[[2,0,1,87.73,37.5,489.8,489.8,9,9,0,[1,0.127991,0.192607,0.080174,0.072099,−0.018719,−0.024335,0.520943,0.189781,0.127991,1,0.229462,0.222619,0.433518,0.245724,0.146762,0.264864,0.48461,0.192607,0.229462,1,0.189916,0.10878,0.275324,0.019366,0.31915,0.179259,0.080174,0.222619,0.189916,1,0.183298,0.542868,0.103852,0.13477,0.243901,0.072099,0.433518,0.10878,0.183298,1,0.17329,0.118214,0.162559,0.21187,−0.018719,0.245724,0.275324,0.542868,0.17329,1,0.144391,0.027233,0.321368,−0.024335,0.146762,0.019366,0.103852,0.118214,0.144391,1,0.047792,0.17792,0.520943,0.264864,0.31915,0.13477,0.162559,0.027233,0.047792,1,0.236447,0.189781,0.48461,0.179259,0.243901,0.21187,0.321368,0.17792,0.236447,1],"Pearson r",["Preg","Gluc","BP","Skin","Insulin","BMI","Pedigree","Age","Outcome"],["Preg","Gluc","BP","Skin","Insulin","BMI","Pedigree","Age","Outcome"]]]},FS=13.89,R=13.89;var NS='http://www.w3.org/2000/svg',hidden={};function mk(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}var hl=mk('g',{'pointer-events':'none'}),tip=mk('g',{'pointer-events':'none'});var box=mk('rect',{rx:3,ry:3,fill:'#ffffff','fill-opacity':0.95,stroke:'#999999','stroke-width':1});var txt=mk('text',{'font-size':FS,fill:'#222222'});tip.appendChild(box);tip.appendChild(txt);tip.style.display='none';svg.appendChild(hl);svg.appendChild(tip);function fmt(v){if(v===null||v===undefined)return '-';var a=Math.abs(v);if(a!==0&&(a>=1e6||a<1e-4))return v.toExponential(3);return String(Number(v.toPrecision(4)));}function at(e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}function inAx(x,y){for(var i=D.a.length-1;i>=0;i--){var b=D.a[i];if(x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3])return i;}return -1;}function find(x,y){var ax=inAx(x,y);if(ax<0)return null;var best=null,bd=R*R,hit=null,i,t;for(i=0;i<D.t.length;i++){t=D.t[i];if(t[1]!==ax||hidden[t[2]])continue;if(t[0]===0){var dx=t[3]-x,dy=t[4]-y,d=dx*dx+dy*dy;if(d<=bd){bd=d;best={x:t[3],y:t[4],lines:t[5],c:t[6],k:'p'};}}else if(t[0]===1){if(x>=t[3]&&x<=t[3]+t[5]&&y>=t[4]&&y<=t[4]+t[6])hit={x:t[3],y:t[4],w:t[5],h:t[6],lines:t[7],c:t[8],k:'r'};}else if(t[0]===3){var ex=x-t[3],ey=t[4]-y,r=Math.sqrt(ex*ex+ey*ey);if(r>=t[5]&&r<=t[6]){var a=Math.atan2(ey,ex)*180/Math.PI,lo=Math.min(t[7],t[8]),hi=Math.max(t[7],t[8]);while(a<lo)a+=360;while(a>lo+360)a-=360;if(a<=hi)hit={x:x,y:y,lines:t[9],c:t[10],k:'w'};}}else if(t[0]===2&&!hit){if(x>=t[3]&&x<t[3]+t[5]&&y>=t[4]&&y<t[4]+t[6]){var cw=t[5]/t[8],ch=t[6]/t[7],c=Math.floor((x-t[3])/cw),rr=Math.floor((y-t[4])/ch),row=t[9]?t[7]-1-rr:rr;var v=t[10][row*t[8]+c],ls=[t[11]];ls.push((t[12]?t[12][row]:'row '+row)+', '+(t[13]?t[13][c]:'column '+c));ls.push('value: '+fmt(v));hit={x:t[3]+c*cw,y:t[4]+rr*ch,w:cw,h:ch,lines:ls,c:'#000000',k:'r'};}}}return best||hit;}function hide(){tip.style.display='none';while(hl.firstChild)hl.removeChild(hl.firstChild);}function show(h,x,y){while(hl.firstChild)hl.removeChild(hl.firstChild);if(h.k==='p')hl.appendChild(mk('circle',{cx:h.x,cy:h.y,r:FS*0.45,fill:'none',stroke:h.c||'#000000','stroke-width':2}));if(h.k==='r')hl.appendChild(mk('rect',{x:h.x,y:h.y,width:h.w,height:h.h,fill:'none',stroke:'#000000','stroke-width':1.5,'stroke-opacity':0.6}));while(txt.firstChild)txt.removeChild(txt.firstChild);var n=0;for(var i=0;i<h.lines.length;i++){var l=h.lines[i];if(l===''||l===null)continue;var s=mk('tspan',{x:0,dy:n===0?0:FS*1.25});if(i===0&&h.lines.length>1)s.setAttribute('font-weight','bold');s.textContent=l;txt.appendChild(s);n++;}if(n===0){hide();return;}tip.style.display='';var b=txt.getBBox(),p=FS*0.4;box.setAttribute('x',b.x-p);box.setAttribute('y',b.y-p);box.setAttribute('width',b.width+2*p);box.setAttribute('height',b.height+2*p);var W=svg.viewBox.baseVal.width,H=svg.viewBox.baseVal.height,tx=x+FS,ty=y+FS*1.5;if(tx+b.width+2*p>W)tx=x-FS-b.width-p;if(ty+b.height+p>H)ty=y-b.height-FS*0.5;if(tx<p)tx=p;if(ty<FS)ty=FS;tip.setAttribute('transform','translate('+tx+','+ty+')');}svg.addEventListener('mousemove',function(e){var p=at(e),h=find(p.x,p.y);if(h)show(h,p.x,p.y);else hide();});svg.addEventListener('mouseleave',hide);var items=svg.querySelectorAll('.plt-l');for(var j=0;j<items.length;j++){(function(it){it.addEventListener('click',function(){var s=it.getAttribute('data-s');hidden[s]=!hidden[s];var gs=svg.querySelectorAll('.plt-s[data-s=\''+s+'\']');for(var k=0;k<gs.length;k++)gs[k].style.display=hidden[s]?'none':'';it.style.opacity=hidden[s]?0.35:1;hide();});})(items[j]);}})();
 //]]></script>
 </svg>
 <figcaption><strong>Figure 5:</strong> Correlation matrix of the features and the outcome (training split).</figcaption>
@@ -1773,19 +1775,12 @@ total parameters: 289</code></pre>
 <p>As can be seen from the model summary above, the total parameter count of our model is modest at 289 total parameters, which is well below the 614 rows of training data. Such a small model trains very quickly on modern hardware.</p>
 <h2 id="training">Training</h2>
 <p>Having cleaned the data, and defined our network model, it is time to train against the data. Note that a validation dataset was used to determine how well the model performs against data it has not seen. Providing validation data also enables early-stopping. When the network finds that validation loss fails to improve over a number of epochs, training halts, and the network weights are restored to the best values.</p>
-<pre class="code"><code class="language-clay">    // fraction of rows classified correctly, thresholding the sigmoid output at 0.5.
+<pre class="code"><code class="language-clay">    // the network's predictions, 0 or 1, thresholding the sigmoid output at 0.5.
     // (net accuracy() argmaxes over output columns, which is always &quot;class 0&quot; with a single output.)
-    accuracy = { |x, y|
-        xs = x toArray
-        ys = y toArray
-        correct = 0
-        xs size times { |i|
-            p = net predict(xs at(i))
-            guess = ((p at(0)) &gt;= 0.5) ifTrue { 1 } ifFalse { 0 }
-            (guess == ((ys at(i)) at(0))) ifTrue { correct = correct + 1 }
-        }
-        (correct * 1.0) / xs size
-    }
+    predict01 = { |x| ((net predictBatch(x)) toArray) map { |p| ((p at(0)) &gt;= 0.5) ifTrue { 1 } ifFalse { 0 } } }
+
+    // fraction of rows classified correctly
+    accuracy = { |x, y| Learn accuracy(y, predict01(x)) }
 
     train = { |x_train, y_train, x_val, y_val|
         net validation(x_val, y_val)
@@ -1813,7 +1808,7 @@ Test accuracy:       75.32467%</code></pre>
     Plot learningCurve(history)
     Plot title(&quot;Learning curve&quot;)</code></pre>
 <figure id="fig-learn">
-<svg id="plt60c5afaf7bcd" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="480" viewBox="0 0 640 480" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="plt0c82a14140e2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="480" viewBox="0 0 640 480" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <line x1="90.38" y1="37.5" x2="90.38" y2="425.14" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
 <line x1="208.37" y1="37.5" x2="208.37" y2="425.14" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
@@ -1828,8 +1823,8 @@ Test accuracy:       75.32467%</code></pre>
 <line x1="71.2" y1="141.48" x2="622.83" y2="141.48" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
 <line x1="71.2" y1="90.24" x2="622.83" y2="90.24" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
 <line x1="71.2" y1="39" x2="622.83" y2="39" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
-<clipPath id="clipc980bd75-1"><rect x="71.2" y="37.5" width="551.63" height="387.64"/></clipPath>
-<g clip-path="url(#clipc980bd75-1)">
+<clipPath id="clipe2b13337-1"><rect x="71.2" y="37.5" width="551.63" height="387.64"/></clipPath>
+<g clip-path="url(#clipe2b13337-1)">
 <g class="plt-s" data-s="1">
 <polyline points="96.28,55.12 102.18,93.47 108.08,118.74 113.98,140.77 119.88,159.32 125.78,177.84 131.67,198.75 137.57,219.03 143.47,237.6 149.37,253.62 155.27,270.87 161.17,281.89 167.07,291.71 172.97,301.79 178.87,309.18 184.77,312.42 190.67,317.5 196.57,319.7 202.47,325.7 208.37,325.7 214.27,330.08 220.17,334.12 226.07,339.34 231.97,338.7 237.87,340.58 243.77,345.09 249.67,347.45 255.57,346.42 261.47,347.04 267.37,351.23 273.27,352 279.17,356.87 285.07,354.84 290.97,360.07 296.87,359.3 302.77,363.62 308.67,362.02 314.57,360.32 320.47,364.01 326.37,365.52 332.27,369.49 338.17,367.91 344.07,371.88 349.97,370.56 355.87,370.37 361.77,372.08 367.67,375.28 373.57,372.33 379.46,379.84 385.36,375.89 391.26,375.15 397.16,382.73 403.06,381.94 408.96,378.3 414.86,379.01 420.76,382.66 426.66,382.29 432.56,382.12 438.46,383.24 444.36,387.42 450.26,386.34 456.16,388.3 462.06,387.49 467.96,387.02 473.86,387.96 479.76,389.3 485.66,398.14 491.56,389.77 497.46,391.1 503.36,394.29 509.26,397.88 515.16,396.8 521.06,395.89 526.96,396.14 532.86,396.89 538.76,397.74 544.66,401.03 550.56,406.43 556.46,406.85 562.36,405.45 568.26,405.7 574.16,404.1 580.06,405.32 585.96,404.61 591.86,403.34 597.76,407.52" fill="none" stroke="#1f77b4" stroke-width="2.08" stroke-linecap="butt" stroke-linejoin="round"/>
 </g>
@@ -1890,7 +1885,7 @@ Test accuracy:       75.32467%</code></pre>
 <text x="500.65" y="103.61" font-size="13.89">best epoch (76)</text>
 </g>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("plt60c5afaf7bcd");if(!svg)return;var D={a:[[71.2,37.5,551.63,387.64]],t:[[0,0,1,96.28,55.12,["train","epoch: 1","loss: 0.7343"],"#1f77b4"],
+(function(){var svg=document.getElementById("plt0c82a14140e2");if(!svg)return;var D={a:[[71.2,37.5,551.63,387.64]],t:[[0,0,1,96.28,55.12,["train","epoch: 1","loss: 0.7343"],"#1f77b4"],
 [0,0,1,102.18,93.47,["train","epoch: 2","loss: 0.6968"],"#1f77b4"],
 [0,0,1,108.08,118.74,["train","epoch: 3","loss: 0.6722"],"#1f77b4"],
 [0,0,1,113.98,140.77,["train","epoch: 4","loss: 0.6507"],"#1f77b4"],
@@ -2073,27 +2068,20 @@ Test accuracy:       75.32467%</code></pre>
 <pre class="code"><code class="language-clay">test_probs = (net predictBatch(x_test)) toArray
 test_truth = y_test toArray
 
-tn = 0
-fp = 0
-fn = 0
-tp = 0
-
-test_probs size times { |k|
-    guess = (((test_probs at(k)) at(0)) &gt;= 0.5) ifTrue { 1 } ifFalse { 0 }
-    actual = (test_truth at(k)) at(0)
-    ((actual == 0) &amp;&amp; (guess == 0)) ifTrue { tn = tn + 1 }
-    ((actual == 0) &amp;&amp; (guess == 1)) ifTrue { fp = fp + 1 }
-    ((actual == 1) &amp;&amp; (guess == 0)) ifTrue { fn = fn + 1 }
-    ((actual == 1) &amp;&amp; (guess == 1)) ifTrue { tp = tp + 1 }
-}
+// rows: actual 0, 1; columns: predicted 0, 1
+cm = (Learn confusionMatrix(test_truth, predict01(x_test))) get(&quot;matrix&quot;)
+tn = (cm at(0)) at(0)
+fp = (cm at(0)) at(1)
+fn = (cm at(1)) at(0)
+tp = (cm at(1)) at(1)
 
 Plot figure(#{figsize: [4.5, 4]})
 Plot confusionMatrix([[tn, fp], [fn, tp]], #{labels: [&quot;No diabetes&quot;, &quot;Diabetes&quot;], title: &quot;Test set&quot;})</code></pre>
 <figure id="fig-confusion">
-<svg id="pltc89c2b7c6aab" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="450" height="400" viewBox="0 0 450 400" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="plta2fc90218b73" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="450" height="400" viewBox="0 0 450 400" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clipa2639f3a-1"><rect x="123.35" y="62.53" width="257.58" height="257.58"/></clipPath>
-<g clip-path="url(#clipa2639f3a-1)">
+<clipPath id="clipcc7b8ff7-1"><rect x="123.35" y="62.53" width="257.58" height="257.58"/></clipPath>
+<g clip-path="url(#clipcc7b8ff7-1)">
 <g class="plt-s" data-s="1">
 <image x="123.35" y="62.53" width="257.58" height="257.58" preserveAspectRatio="none" image-rendering="optimizeSpeed" style="image-rendering:pixelated" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF0lEQVR4XmPgMMi+/uwr474bbz79+g0AMZsIwI1XuboAAAAASUVORK5CYII="/>
 </g>
@@ -2130,7 +2118,7 @@ Plot confusionMatrix([[tn, fp], [fn, tp]], #{labels: [&quot;No diabetes&quot;, &
 <line x1="414.27" y1="85.94" x2="419.13" y2="85.94" fill="none" stroke="#000000" stroke-width="1.11"/>
 <text x="423.99" y="90.94" font-size="13.89">40</text>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("pltc89c2b7c6aab");if(!svg)return;var D={a:[[123.35,62.53,257.58,257.58]],t:[[2,0,1,123.35,62.53,257.58,257.58,2,2,0,[44,7,12,14],"",["No diabetes","Diabetes"],["No diabetes","Diabetes"]]]},FS=13.89,R=13.89;var NS='http://www.w3.org/2000/svg',hidden={};function mk(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}var hl=mk('g',{'pointer-events':'none'}),tip=mk('g',{'pointer-events':'none'});var box=mk('rect',{rx:3,ry:3,fill:'#ffffff','fill-opacity':0.95,stroke:'#999999','stroke-width':1});var txt=mk('text',{'font-size':FS,fill:'#222222'});tip.appendChild(box);tip.appendChild(txt);tip.style.display='none';svg.appendChild(hl);svg.appendChild(tip);function fmt(v){if(v===null||v===undefined)return '-';var a=Math.abs(v);if(a!==0&&(a>=1e6||a<1e-4))return v.toExponential(3);return String(Number(v.toPrecision(4)));}function at(e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}function inAx(x,y){for(var i=D.a.length-1;i>=0;i--){var b=D.a[i];if(x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3])return i;}return -1;}function find(x,y){var ax=inAx(x,y);if(ax<0)return null;var best=null,bd=R*R,hit=null,i,t;for(i=0;i<D.t.length;i++){t=D.t[i];if(t[1]!==ax||hidden[t[2]])continue;if(t[0]===0){var dx=t[3]-x,dy=t[4]-y,d=dx*dx+dy*dy;if(d<=bd){bd=d;best={x:t[3],y:t[4],lines:t[5],c:t[6],k:'p'};}}else if(t[0]===1){if(x>=t[3]&&x<=t[3]+t[5]&&y>=t[4]&&y<=t[4]+t[6])hit={x:t[3],y:t[4],w:t[5],h:t[6],lines:t[7],c:t[8],k:'r'};}else if(t[0]===3){var ex=x-t[3],ey=t[4]-y,r=Math.sqrt(ex*ex+ey*ey);if(r>=t[5]&&r<=t[6]){var a=Math.atan2(ey,ex)*180/Math.PI,lo=Math.min(t[7],t[8]),hi=Math.max(t[7],t[8]);while(a<lo)a+=360;while(a>lo+360)a-=360;if(a<=hi)hit={x:x,y:y,lines:t[9],c:t[10],k:'w'};}}else if(t[0]===2&&!hit){if(x>=t[3]&&x<t[3]+t[5]&&y>=t[4]&&y<t[4]+t[6]){var cw=t[5]/t[8],ch=t[6]/t[7],c=Math.floor((x-t[3])/cw),rr=Math.floor((y-t[4])/ch),row=t[9]?t[7]-1-rr:rr;var v=t[10][row*t[8]+c],ls=[t[11]];ls.push((t[12]?t[12][row]:'row '+row)+', '+(t[13]?t[13][c]:'column '+c));ls.push('value: '+fmt(v));hit={x:t[3]+c*cw,y:t[4]+rr*ch,w:cw,h:ch,lines:ls,c:'#000000',k:'r'};}}}return best||hit;}function hide(){tip.style.display='none';while(hl.firstChild)hl.removeChild(hl.firstChild);}function show(h,x,y){while(hl.firstChild)hl.removeChild(hl.firstChild);if(h.k==='p')hl.appendChild(mk('circle',{cx:h.x,cy:h.y,r:FS*0.45,fill:'none',stroke:h.c||'#000000','stroke-width':2}));if(h.k==='r')hl.appendChild(mk('rect',{x:h.x,y:h.y,width:h.w,height:h.h,fill:'none',stroke:'#000000','stroke-width':1.5,'stroke-opacity':0.6}));while(txt.firstChild)txt.removeChild(txt.firstChild);var n=0;for(var i=0;i<h.lines.length;i++){var l=h.lines[i];if(l===''||l===null)continue;var s=mk('tspan',{x:0,dy:n===0?0:FS*1.25});if(i===0&&h.lines.length>1)s.setAttribute('font-weight','bold');s.textContent=l;txt.appendChild(s);n++;}if(n===0){hide();return;}tip.style.display='';var b=txt.getBBox(),p=FS*0.4;box.setAttribute('x',b.x-p);box.setAttribute('y',b.y-p);box.setAttribute('width',b.width+2*p);box.setAttribute('height',b.height+2*p);var W=svg.viewBox.baseVal.width,H=svg.viewBox.baseVal.height,tx=x+FS,ty=y+FS*1.5;if(tx+b.width+2*p>W)tx=x-FS-b.width-p;if(ty+b.height+p>H)ty=y-b.height-FS*0.5;if(tx<p)tx=p;if(ty<FS)ty=FS;tip.setAttribute('transform','translate('+tx+','+ty+')');}svg.addEventListener('mousemove',function(e){var p=at(e),h=find(p.x,p.y);if(h)show(h,p.x,p.y);else hide();});svg.addEventListener('mouseleave',hide);var items=svg.querySelectorAll('.plt-l');for(var j=0;j<items.length;j++){(function(it){it.addEventListener('click',function(){var s=it.getAttribute('data-s');hidden[s]=!hidden[s];var gs=svg.querySelectorAll('.plt-s[data-s=\''+s+'\']');for(var k=0;k<gs.length;k++)gs[k].style.display=hidden[s]?'none':'';it.style.opacity=hidden[s]?0.35:1;hide();});})(items[j]);}})();
+(function(){var svg=document.getElementById("plta2fc90218b73");if(!svg)return;var D={a:[[123.35,62.53,257.58,257.58]],t:[[2,0,1,123.35,62.53,257.58,257.58,2,2,0,[44,7,12,14],"",["No diabetes","Diabetes"],["No diabetes","Diabetes"]]]},FS=13.89,R=13.89;var NS='http://www.w3.org/2000/svg',hidden={};function mk(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}var hl=mk('g',{'pointer-events':'none'}),tip=mk('g',{'pointer-events':'none'});var box=mk('rect',{rx:3,ry:3,fill:'#ffffff','fill-opacity':0.95,stroke:'#999999','stroke-width':1});var txt=mk('text',{'font-size':FS,fill:'#222222'});tip.appendChild(box);tip.appendChild(txt);tip.style.display='none';svg.appendChild(hl);svg.appendChild(tip);function fmt(v){if(v===null||v===undefined)return '-';var a=Math.abs(v);if(a!==0&&(a>=1e6||a<1e-4))return v.toExponential(3);return String(Number(v.toPrecision(4)));}function at(e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}function inAx(x,y){for(var i=D.a.length-1;i>=0;i--){var b=D.a[i];if(x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3])return i;}return -1;}function find(x,y){var ax=inAx(x,y);if(ax<0)return null;var best=null,bd=R*R,hit=null,i,t;for(i=0;i<D.t.length;i++){t=D.t[i];if(t[1]!==ax||hidden[t[2]])continue;if(t[0]===0){var dx=t[3]-x,dy=t[4]-y,d=dx*dx+dy*dy;if(d<=bd){bd=d;best={x:t[3],y:t[4],lines:t[5],c:t[6],k:'p'};}}else if(t[0]===1){if(x>=t[3]&&x<=t[3]+t[5]&&y>=t[4]&&y<=t[4]+t[6])hit={x:t[3],y:t[4],w:t[5],h:t[6],lines:t[7],c:t[8],k:'r'};}else if(t[0]===3){var ex=x-t[3],ey=t[4]-y,r=Math.sqrt(ex*ex+ey*ey);if(r>=t[5]&&r<=t[6]){var a=Math.atan2(ey,ex)*180/Math.PI,lo=Math.min(t[7],t[8]),hi=Math.max(t[7],t[8]);while(a<lo)a+=360;while(a>lo+360)a-=360;if(a<=hi)hit={x:x,y:y,lines:t[9],c:t[10],k:'w'};}}else if(t[0]===2&&!hit){if(x>=t[3]&&x<t[3]+t[5]&&y>=t[4]&&y<t[4]+t[6]){var cw=t[5]/t[8],ch=t[6]/t[7],c=Math.floor((x-t[3])/cw),rr=Math.floor((y-t[4])/ch),row=t[9]?t[7]-1-rr:rr;var v=t[10][row*t[8]+c],ls=[t[11]];ls.push((t[12]?t[12][row]:'row '+row)+', '+(t[13]?t[13][c]:'column '+c));ls.push('value: '+fmt(v));hit={x:t[3]+c*cw,y:t[4]+rr*ch,w:cw,h:ch,lines:ls,c:'#000000',k:'r'};}}}return best||hit;}function hide(){tip.style.display='none';while(hl.firstChild)hl.removeChild(hl.firstChild);}function show(h,x,y){while(hl.firstChild)hl.removeChild(hl.firstChild);if(h.k==='p')hl.appendChild(mk('circle',{cx:h.x,cy:h.y,r:FS*0.45,fill:'none',stroke:h.c||'#000000','stroke-width':2}));if(h.k==='r')hl.appendChild(mk('rect',{x:h.x,y:h.y,width:h.w,height:h.h,fill:'none',stroke:'#000000','stroke-width':1.5,'stroke-opacity':0.6}));while(txt.firstChild)txt.removeChild(txt.firstChild);var n=0;for(var i=0;i<h.lines.length;i++){var l=h.lines[i];if(l===''||l===null)continue;var s=mk('tspan',{x:0,dy:n===0?0:FS*1.25});if(i===0&&h.lines.length>1)s.setAttribute('font-weight','bold');s.textContent=l;txt.appendChild(s);n++;}if(n===0){hide();return;}tip.style.display='';var b=txt.getBBox(),p=FS*0.4;box.setAttribute('x',b.x-p);box.setAttribute('y',b.y-p);box.setAttribute('width',b.width+2*p);box.setAttribute('height',b.height+2*p);var W=svg.viewBox.baseVal.width,H=svg.viewBox.baseVal.height,tx=x+FS,ty=y+FS*1.5;if(tx+b.width+2*p>W)tx=x-FS-b.width-p;if(ty+b.height+p>H)ty=y-b.height-FS*0.5;if(tx<p)tx=p;if(ty<FS)ty=FS;tip.setAttribute('transform','translate('+tx+','+ty+')');}svg.addEventListener('mousemove',function(e){var p=at(e),h=find(p.x,p.y);if(h)show(h,p.x,p.y);else hide();});svg.addEventListener('mouseleave',hide);var items=svg.querySelectorAll('.plt-l');for(var j=0;j<items.length;j++){(function(it){it.addEventListener('click',function(){var s=it.getAttribute('data-s');hidden[s]=!hidden[s];var gs=svg.querySelectorAll('.plt-s[data-s=\''+s+'\']');for(var k=0;k<gs.length;k++)gs[k].style.display=hidden[s]?'none':'';it.style.opacity=hidden[s]?0.35:1;hide();});})(items[j]);}})();
 //]]></script>
 </svg>
 <figcaption><strong>Figure 7:</strong> Confusion matrix on the test split (rows: actual, columns: predicted).</figcaption>
@@ -2144,7 +2132,7 @@ test_labels = test_truth map { |r| r at(0) }
 Plot figure(#{figsize: [5, 4.5]})
 roc_result = Plot roc(test_scores, test_labels, #{chance: true, title: &quot;ROC curve&quot;})</code></pre>
 <figure id="fig-roc">
-<svg id="plt064381a17746" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="500" height="450" viewBox="0 0 500 450" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="pltb5f334ea11c6" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="500" height="450" viewBox="0 0 500 450" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <line x1="62.37" y1="37.5" x2="62.37" y2="395.14" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
 <line x1="146.02" y1="37.5" x2="146.02" y2="395.14" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
@@ -2158,8 +2146,8 @@ roc_result = Plot roc(test_scores, test_labels, #{chance: true, title: &quot;ROC
 <line x1="62.37" y1="184.76" x2="480.62" y2="184.76" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
 <line x1="62.37" y1="114.64" x2="480.62" y2="114.64" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
 <line x1="62.37" y1="44.51" x2="480.62" y2="44.51" fill="none" stroke="#b0b0b0" stroke-width="1.11" opacity="0.5"/>
-<clipPath id="clip9013ddca-1"><rect x="62.37" y="37.5" width="418.26" height="357.64"/></clipPath>
-<g clip-path="url(#clip9013ddca-1)">
+<clipPath id="clip398071c2-1"><rect x="62.37" y="37.5" width="418.26" height="357.64"/></clipPath>
+<g clip-path="url(#clip398071c2-1)">
 <g class="plt-s" data-s="1">
 <polyline points="62.37,395.14 62.37,381.65 70.57,381.65 70.57,368.17 70.57,354.68 70.57,341.2 70.57,327.71 70.57,314.23 70.57,300.74 70.57,287.25 70.57,273.77 70.57,260.28 70.57,246.8 70.57,233.31 78.77,233.31 86.97,233.31 86.97,219.83 95.17,219.83 103.37,219.83 111.57,219.83 111.57,206.34 119.77,206.34 127.97,206.34 136.18,206.34 144.38,206.34 144.38,192.85 152.58,192.85 152.58,179.37 160.78,179.37 160.78,165.88 160.78,152.4 160.78,138.91 160.78,125.43 160.78,111.94 168.98,111.94 177.18,111.94 177.18,98.46 177.18,84.97 177.18,71.48 185.38,71.48 193.58,71.48 201.78,71.48 209.99,71.48 218.19,71.48 218.19,58 226.39,58 226.39,44.51 234.59,44.51 242.79,44.51 250.99,44.51 259.19,44.51 267.39,44.51 275.59,44.51 283.8,44.51 292,44.51 300.2,44.51 308.4,44.51 316.6,44.51 324.8,44.51 333,44.51 341.2,44.51 349.4,44.51 357.61,44.51 365.81,44.51 374.01,44.51 382.21,44.51 390.41,44.51 398.61,44.51 406.81,44.51 415.01,44.51 423.21,44.51 431.42,44.51 439.62,44.51 447.82,44.51 456.02,44.51 464.22,44.51 472.42,44.51 480.62,44.51" fill="none" stroke="#1f77b4" stroke-width="2.08" stroke-linecap="butt" stroke-linejoin="round"/>
 </g>
@@ -2210,7 +2198,7 @@ roc_result = Plot roc(test_scores, test_labels, #{chance: true, title: &quot;ROC
 <text x="394.58" y="380.69" font-size="13.89">chance</text>
 </g>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("plt064381a17746");if(!svg)return;var D={a:[[62.37,37.5,418.26,357.64]],t:[[0,0,1,62.37,395.14,["AUC 0.863","false positive rate: 0","true positive rate: 0"],"#1f77b4"],
+(function(){var svg=document.getElementById("pltb5f334ea11c6");if(!svg)return;var D={a:[[62.37,37.5,418.26,357.64]],t:[[0,0,1,62.37,395.14,["AUC 0.863","false positive rate: 0","true positive rate: 0"],"#1f77b4"],
 [0,0,1,62.37,381.65,["AUC 0.863","false positive rate: 0","true positive rate: 0.03846"],"#1f77b4"],
 [0,0,1,70.57,381.65,["AUC 0.863","false positive rate: 0.01961","true positive rate: 0.03846"],"#1f77b4"],
 [0,0,1,70.57,368.17,["AUC 0.863","false positive rate: 0.01961","true positive rate: 0.07692"],"#1f77b4"],
@@ -2310,10 +2298,10 @@ Plot ylabel(&quot;Patients&quot;)
 Plot legend
 Plot title(&quot;Predicted probabilities&quot;)</code></pre>
 <figure id="fig-probs">
-<svg id="plt6775551b032e" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="350" viewBox="0 0 600 350" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="plt63f623fab5a2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="350" viewBox="0 0 600 350" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clip9daac411-1"><rect x="57.95" y="37.5" width="522.67" height="257.64"/></clipPath>
-<g clip-path="url(#clip9daac411-1)">
+<clipPath id="clip4d166a21-1"><rect x="57.95" y="37.5" width="522.67" height="257.64"/></clipPath>
+<g clip-path="url(#clip4d166a21-1)">
 <g class="plt-s" data-s="1">
 <rect x="81.71" y="49.77" width="47.52" height="245.37" fill="#4682b4" opacity="0.6"/>
 <rect x="129.22" y="236.25" width="47.52" height="58.89" fill="#4682b4" opacity="0.6"/>
@@ -2385,7 +2373,7 @@ Plot title(&quot;Predicted probabilities&quot;)</code></pre>
 <text x="485.05" y="82.78" font-size="13.89">Diabetes</text>
 </g>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("plt6775551b032e");if(!svg)return;var D={a:[[57.95,37.5,522.67,257.64]],t:[[1,0,1,81.71,49.77,47.52,245.37,["No diabetes","Predicted probability: 0 to 0.1","Patients: 25"],"#4682b4"],
+(function(){var svg=document.getElementById("plt63f623fab5a2");if(!svg)return;var D={a:[[57.95,37.5,522.67,257.64]],t:[[1,0,1,81.71,49.77,47.52,245.37,["No diabetes","Predicted probability: 0 to 0.1","Patients: 25"],"#4682b4"],
 [1,0,1,129.22,236.25,47.52,58.89,["No diabetes","Predicted probability: 0.1 to 0.2","Patients: 6"],"#4682b4"],
 [1,0,1,176.74,236.25,47.52,58.89,["No diabetes","Predicted probability: 0.2 to 0.3","Patients: 6"],"#4682b4"],
 [1,0,1,224.26,265.69,47.52,29.44,["No diabetes","Predicted probability: 0.3 to 0.4","Patients: 3"],"#4682b4"],
@@ -2440,10 +2428,10 @@ Plot barh(features, imp_drops, #{color: &quot;steelblue&quot;})
 Plot xlabel(&quot;Drop in accuracy&quot;)
 Plot title(&quot;Permutation importance&quot;)</code></pre>
 <figure id="fig-importance">
-<svg id="plt23997fe72aab" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="400" viewBox="0 0 600 400" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="plt331f565c4c7d" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="400" viewBox="0 0 600 400" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clip0523537b-1"><rect x="78.47" y="37.5" width="497.74" height="307.64"/></clipPath>
-<g clip-path="url(#clip0523537b-1)">
+<clipPath id="clip5f7864fd-1"><rect x="78.47" y="37.5" width="497.74" height="307.64"/></clipPath>
+<g clip-path="url(#clip5f7864fd-1)">
 <g class="plt-s" data-s="1">
 <rect x="168.13" y="51.48" width="83.79" height="28.68" fill="#4682b4"/>
 <rect x="251.92" y="87.34" width="301.66" height="28.68" fill="#4682b4"/>
@@ -2488,7 +2476,7 @@ Plot title(&quot;Permutation importance&quot;)</code></pre>
 <text x="327.34" y="384.86" font-size="13.89" text-anchor="middle">Drop in accuracy</text>
 <text x="327.34" y="25.17" font-size="16.67" text-anchor="middle">Permutation importance</text>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("plt23997fe72aab");if(!svg)return;var D={a:[[78.47,37.5,497.74,307.64]],t:[[1,0,1,168.13,51.48,83.79,28.68,["","y: Preg","Drop in accuracy: −0.01623"],"#4682b4"],
+(function(){var svg=document.getElementById("plt331f565c4c7d");if(!svg)return;var D={a:[[78.47,37.5,497.74,307.64]],t:[[1,0,1,168.13,51.48,83.79,28.68,["","y: Preg","Drop in accuracy: −0.01623"],"#4682b4"],
 [1,0,1,251.92,87.34,301.66,28.68,["","y: Gluc","Drop in accuracy: 0.05844"],"#4682b4"],
 [1,0,1,251.92,123.19,33.52,28.68,["","y: BP","Drop in accuracy: 0.006493"],"#4682b4"],
 [1,0,1,101.09,159.05,150.83,28.68,["","y: Skin","Drop in accuracy: −0.02922"],"#4682b4"],
@@ -2512,10 +2500,10 @@ embed_axs at(0) title(&quot;Input features&quot;)
 embed_axs at(1) embedding(embed_hidden, embed_classes, #{classNames: [&quot;No diabetes&quot;, &quot;Diabetes&quot;], s: 14, alpha: 0.7})
 embed_axs at(1) title(&quot;Last hidden layer&quot;)</code></pre>
 <figure id="fig-embed">
-<svg id="plt7aeafde20a7b" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="400" viewBox="0 0 900 400" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="plt356e008460a6" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="400" viewBox="0 0 900 400" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clip8b35f690-1"><rect x="67.7" y="37.5" width="370.94" height="307.64"/></clipPath>
-<g clip-path="url(#clip8b35f690-1)">
+<clipPath id="clipa2e1cc24-1"><rect x="67.7" y="37.5" width="370.94" height="307.64"/></clipPath>
+<g clip-path="url(#clipa2e1cc24-1)">
 <g class="plt-s" data-s="1">
 <circle cx="84.56" cy="229.89" r="2.6" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39" opacity="0.7"/>
 <circle cx="276.11" cy="166.82" r="2.6" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39" opacity="0.7"/>
@@ -2640,8 +2628,8 @@ embed_axs at(1) title(&quot;Last hidden layer&quot;)</code></pre>
 <circle cx="94.09" cy="77.78" r="2.6" fill="#ff7f0e" stroke="#ff7f0e" stroke-width="1.39" opacity="0.7"/>
 <text x="119.09" y="82.78" font-size="13.89">Diabetes</text>
 </g>
-<clipPath id="clip8b35f690-2"><rect x="509.36" y="37.5" width="370.94" height="307.64"/></clipPath>
-<g clip-path="url(#clip8b35f690-2)">
+<clipPath id="clipa2e1cc24-2"><rect x="509.36" y="37.5" width="370.94" height="307.64"/></clipPath>
+<g clip-path="url(#clipa2e1cc24-2)">
 <g class="plt-s" data-s="3">
 <circle cx="861.22" cy="217.65" r="2.6" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39" opacity="0.7"/>
 <circle cx="564.48" cy="51.48" r="2.6" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39" opacity="0.7"/>
@@ -2773,7 +2761,7 @@ embed_axs at(1) title(&quot;Last hidden layer&quot;)</code></pre>
 <text x="784.73" y="82.78" font-size="13.89">Diabetes</text>
 </g>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("plt7aeafde20a7b");if(!svg)return;var D={a:[[67.7,37.5,370.94,307.64],[509.36,37.5,370.94,307.64]],t:[[0,0,1,84.56,229.89,["No diabetes","PC1 (36%): −2.961","PC2 (19%): −0.709"],"#1f77b4"],
+(function(){var svg=document.getElementById("plt356e008460a6");if(!svg)return;var D={a:[[67.7,37.5,370.94,307.64],[509.36,37.5,370.94,307.64]],t:[[0,0,1,84.56,229.89,["No diabetes","PC1 (36%): −2.961","PC2 (19%): −0.709"],"#1f77b4"],
 [0,0,1,276.11,166.82,["No diabetes","PC1 (36%): 0.4374","PC2 (19%): 0.4111"],"#1f77b4"],
 [0,0,1,222.32,187.54,["No diabetes","PC1 (36%): −0.5169","PC2 (19%): 0.04315"],"#1f77b4"],
 [0,0,1,93.67,220,["No diabetes","PC1 (36%): −2.799","PC2 (19%): −0.5332"],"#1f77b4"],
@@ -2940,12 +2928,8 @@ embed_axs at(1) title(&quot;Last hidden layer&quot;)</code></pre>
 <pre class="code"><code class="language-clay">    // score a model on the test split: [accuracy, AUC]
     score = { |m|
         q_scores = (x_test toArray) map { |row| (m predict(row)) at(0) }
-        q_correct = 0
-        q_scores size times { |k|
-            q_guess = ((q_scores at(k)) &gt;= 0.5) ifTrue { 1 } ifFalse { 0 }
-            (q_guess == (test_labels at(k))) ifTrue { q_correct = q_correct + 1 }
-        }
-        [(q_correct * 1.0) / q_scores size, (PlotML rocCurve(q_scores, test_labels)) get(&quot;auc&quot;)]
+        q_guesses = q_scores map { |p| (p &gt;= 0.5) ifTrue { 1 } ifFalse { 0 } }
+        [Learn accuracy(test_labels, q_guesses), Learn rocAuc(test_labels, q_scores)]
     }
 
     // the trained float network, saved so each format starts from a copy of it
@@ -2998,10 +2982,10 @@ q_names = [&quot;Accuracy&quot;, &quot;AUC&quot;]
     }
 }</code></pre>
 <figure id="fig-quant">
-<svg id="plta38e1ce7c1dd" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="380" viewBox="0 0 900 380" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg id="plt4b9fcc4bf77e" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="380" viewBox="0 0 900 380" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<clipPath id="clipe1ce3493-1"><rect x="47.09" y="37.5" width="374.01" height="310.56"/></clipPath>
-<g clip-path="url(#clipe1ce3493-1)">
+<clipPath id="clip5a167b8d-1"><rect x="47.09" y="37.5" width="374.01" height="310.56"/></clipPath>
+<g clip-path="url(#clip5a167b8d-1)">
 <g class="plt-s" data-s="1">
 <rect x="64.09" y="190.76" width="29.57" height="467.85" fill="#4682b4"/>
 <rect x="138" y="198.83" width="29.57" height="459.78" fill="#4682b4"/>
@@ -3056,8 +3040,8 @@ q_names = [&quot;Accuracy&quot;, &quot;AUC&quot;]
 <rect x="321.1" y="65.83" width="22.22" height="7.78" fill="#ff6347"/>
 <text x="352.21" y="73.72" font-size="11.11">Fine-tuned</text>
 </g>
-<clipPath id="clipe1ce3493-2"><rect x="488.75" y="37.5" width="374.01" height="310.56"/></clipPath>
-<g clip-path="url(#clipe1ce3493-2)">
+<clipPath id="clip5a167b8d-2"><rect x="488.75" y="37.5" width="374.01" height="310.56"/></clipPath>
+<g clip-path="url(#clip5a167b8d-2)">
 <g class="plt-s" data-s="4">
 <rect x="505.76" y="122.75" width="29.57" height="535.86" fill="#4682b4"/>
 <rect x="579.67" y="123.22" width="29.57" height="535.39" fill="#4682b4"/>
@@ -3099,7 +3083,7 @@ q_names = [&quot;Accuracy&quot;, &quot;AUC&quot;]
 <text x="479.03" y="42.5" font-size="13.89" text-anchor="end">1.0</text>
 <text x="675.76" y="25.17" font-size="16.67" text-anchor="middle">AUC</text>
 <script type="text/javascript">//<![CDATA[
-(function(){var svg=document.getElementById("plta38e1ce7c1dd");if(!svg)return;var D={a:[[47.09,37.5,374.01,310.56],[488.75,37.5,374.01,310.56]],t:[[1,0,1,64.09,190.76,29.57,467.85,["Rounded","x: float32","y: 0.7532"],"#4682b4"],
+(function(){var svg=document.getElementById("plt4b9fcc4bf77e");if(!svg)return;var D={a:[[47.09,37.5,374.01,310.56],[488.75,37.5,374.01,310.56]],t:[[1,0,1,64.09,190.76,29.57,467.85,["Rounded","x: float32","y: 0.7532"],"#4682b4"],
 [1,0,1,138,198.83,29.57,459.78,["Rounded","x: int8","y: 0.7403"],"#4682b4"],
 [1,0,1,197.13,198.83,29.57,459.78,["Rounded","x: 1.8","y: 0.7403"],"#4682b4"],
 [1,0,1,271.05,190.76,29.57,467.85,["Rounded","x: 2.8","y: 0.7532"],"#4682b4"],
@@ -3121,6 +3105,209 @@ q_names = [&quot;Accuracy&quot;, &quot;AUC&quot;]
 </figure>
 <p>The int8 network scores the same as the float one: 8 bits are plenty for these weights, so int8 cuts the weights to a quarter of their size for free. The lower-bit formats hold up too. Rounded straight after training, int4 and ternary lose a little AUC, which fine-tuning mostly gets back. Binary weights lose nothing measurable here: with the hidden layers in just 32 bytes, the binary network scores as well as the float one, and after fine-tuning nominally better.</p>
 <p>With only 77 test patients, one patient is 1.3 points of accuracy, so differences of a point or two between formats, including binary edging out float32, are noise and not a real gain. What the figure does show is that this small problem leaves a lot of slack in the weights: even a hidden layer of ±1 values and one scale per layer keeps the test AUC at about the level of the float network, and well above the 65% baseline. A larger network or a harder problem would likely be less forgiving.</p>
+<h1 id="comparing-models">Comparing Models</h1>
+<p>The test split used so far is small: with only 77 patients, one patient is 1.3 points of accuracy, so a different shuffle could move the results by several points. And the network is only one of the models that could be used. To judge whether it earns its keep, this section compares it with two simpler models, on the same footing, using the <a href="https://github.com/mseminatore/clay-learn">Clay-learn</a> brick:</p>
+<ul>
+<li>A <strong>baseline</strong> that ignores the measurements and always predicts the most common class, &quot;no diabetes&quot;. This is the 65% bar from <a href="#fig-balance">Figure 1</a>, and the score any model must beat.</li>
+<li><strong>k-nearest neighbours</strong> (k-NN), which predicts the outcome most common among the <em>k</em> training patients whose measurements are closest. It has no weights to train: its only choices are <em>k</em>, and whether nearer patients count more.</li>
+<li>The <strong>network</strong> from above, with the same layers, trained for the 76 epochs that early stopping chose.</li></ul>
+<p>Instead of one split, each model is scored by <strong>5-fold stratified cross-validation</strong> over all 768 patients. The patients are dealt into 5 folds, each with the same balance of classes, and each model is trained 5 times: on 4 of the folds, then tested on the fifth. Every patient is a test patient exactly once, and the spread of the 5 scores shows how much the result depends on which patients were held out.</p>
+<p>The cleaning has to happen inside each fold, from that fold's training rows only, or the test rows' statistics would leak into training. Clay-learn does this with a <code>pipeline</code>: the imputing and standardizing steps are fitted on each fold's training rows, then applied to its test rows. The imputing step fills each missing value with its column's mean, as the cleaning above does. Clay-learn has a k-NN imputer, but a mean imputer takes only a few lines, since any object with <code>fit</code> and <code>transform</code> can be a step in a pipeline:</p>
+<pre class="code"><code class="language-clay">// every patient as a row of the 8 features (nil where missing), and the outcomes
+cv_columns = features map { |name| (marked col(name)) toArray }
+x_all = (0..(marked rows - 1)) map { |i| cv_columns map { |c| c at(i) } }
+y_all = (marked col(&quot;Outcome&quot;)) toArray
+
+// a pipeline step that fills each nil with its column's mean over the rows
+// it was fitted on
+MeanImputer = Object clone {
+    means = nil
+    fit(x) {
+        means = (0..((x at(0)) size - 1)) map { |j|
+            vals = (x map { |r| r at(j) }) filter { |v| v != nil }
+            (vals reduce(0.0) { |a, v| a + v }) / vals size
+        }
+        self
+    }
+    transform(x) { x map { |r| (0..(r size - 1)) map { |j| (r at(j)) ?? (means at(j)) } } }
+}
+
+// cross-validation options: the same 5 stratified folds for every model
+// (seeded, so they repeat), scored by the metric(s) given
+cv_opts = { |metric| #{k: 5, seed: 7, metric: metric} }</code></pre>
+<h2 id="choosing-k">Choosing k</h2>
+<p>k-NN's choices are made with a grid search: each combination of <em>k</em> and weighting is cross-validated on the same folds, and the one with the highest ROC AUC wins. Scaling matters for k-NN, which adds up the differences in every feature, so standardizing is part of its pipeline.</p>
+<pre class="code"><code class="language-clay">knn_search = Learn gridSearch({ |p|
+    Learn pipeline([MeanImputer clone, Learn standardScaler, Learn knnClassifier(p)])
+}, #{k: [11, 21, 31, 51, 71], weights: [&quot;uniform&quot;, &quot;distance&quot;]}, x_all, y_all, cv_opts(&quot;rocAuc&quot;))
+best_knn = knn_search get(&quot;best&quot;)
+
+Plot figure(#{figsize: [6, 3.5]})
+[&quot;uniform&quot;, &quot;distance&quot;] each { |w|
+    runs = (knn_search get(&quot;results&quot;)) filter { |r| ((r get(&quot;params&quot;)) get(&quot;weights&quot;)) == w }
+    Plot errorbar(runs map { |r| (r get(&quot;params&quot;)) get(&quot;k&quot;) }, runs map { |r| r get(&quot;mean&quot;) },
+                  #{yerr: runs map { |r| r get(&quot;std&quot;) }, fmt: &quot;o-&quot;, capsize: 3, label: w})
+}
+Plot xlabel(&quot;k (neighbours)&quot;)
+Plot ylabel(&quot;ROC AUC&quot;)
+Plot legend(#{loc: &quot;lower right&quot;})
+Plot title(&quot;Choosing k&quot;)</code></pre>
+<figure id="fig-knn">
+<svg id="pltccced75979b1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="350" viewBox="0 0 600 350" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<clipPath id="clip2709cc88-1"><rect x="71.2" y="37.5" width="511.63" height="257.64"/></clipPath>
+<g clip-path="url(#clip2709cc88-1)">
+<g class="plt-s" data-s="1">
+<line x1="94.46" y1="265.75" x2="94.46" y2="127.58" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="92.37" y1="265.75" x2="96.54" y2="265.75" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="92.37" y1="127.58" x2="96.54" y2="127.58" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="171.98" y1="234.5" x2="171.98" y2="91.38" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="169.89" y1="234.5" x2="174.06" y2="234.5" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="169.89" y1="91.38" x2="174.06" y2="91.38" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="249.5" y1="234.61" x2="249.5" y2="87.97" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="247.41" y1="234.61" x2="251.58" y2="234.61" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="247.41" y1="87.97" x2="251.58" y2="87.97" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="404.54" y1="256.72" x2="404.54" y2="78.5" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="402.45" y1="256.72" x2="406.62" y2="256.72" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="402.45" y1="78.5" x2="406.62" y2="78.5" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="559.57" y1="283.43" x2="559.57" y2="49.21" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="557.49" y1="283.43" x2="561.66" y2="283.43" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<line x1="557.49" y1="49.21" x2="561.66" y2="49.21" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+</g>
+<g class="plt-s" data-s="2">
+<polyline points="94.46,196.67 171.98,162.94 249.5,161.29 404.54,167.61 559.57,166.32" fill="none" stroke="#1f77b4" stroke-width="2.08" stroke-linecap="butt" stroke-linejoin="round"/>
+<circle cx="94.46" cy="196.67" r="4.17" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39"/>
+<circle cx="171.98" cy="162.94" r="4.17" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39"/>
+<circle cx="249.5" cy="161.29" r="4.17" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39"/>
+<circle cx="404.54" cy="167.61" r="4.17" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39"/>
+<circle cx="559.57" cy="166.32" r="4.17" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39"/>
+</g>
+<g class="plt-s" data-s="3">
+<line x1="94.46" y1="271.3" x2="94.46" y2="136.94" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="92.37" y1="271.3" x2="96.54" y2="271.3" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="92.37" y1="136.94" x2="96.54" y2="136.94" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="171.98" y1="228.52" x2="171.98" y2="103.29" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="169.89" y1="228.52" x2="174.06" y2="228.52" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="169.89" y1="103.29" x2="174.06" y2="103.29" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="249.5" y1="228.58" x2="249.5" y2="97.62" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="247.41" y1="228.58" x2="251.58" y2="228.58" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="247.41" y1="97.62" x2="251.58" y2="97.62" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="404.54" y1="241.1" x2="404.54" y2="78.92" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="402.45" y1="241.1" x2="406.62" y2="241.1" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="402.45" y1="78.92" x2="406.62" y2="78.92" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="559.57" y1="265.72" x2="559.57" y2="55.23" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="557.49" y1="265.72" x2="561.66" y2="265.72" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<line x1="557.49" y1="55.23" x2="561.66" y2="55.23" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+</g>
+<g class="plt-s" data-s="4">
+<polyline points="94.46,204.12 171.98,165.9 249.5,163.1 404.54,160.01 559.57,160.48" fill="none" stroke="#ff7f0e" stroke-width="2.08" stroke-linecap="butt" stroke-linejoin="round"/>
+<circle cx="94.46" cy="204.12" r="4.17" fill="#ff7f0e" stroke="#ff7f0e" stroke-width="1.39"/>
+<circle cx="171.98" cy="165.9" r="4.17" fill="#ff7f0e" stroke="#ff7f0e" stroke-width="1.39"/>
+<circle cx="249.5" cy="163.1" r="4.17" fill="#ff7f0e" stroke="#ff7f0e" stroke-width="1.39"/>
+<circle cx="404.54" cy="160.01" r="4.17" fill="#ff7f0e" stroke="#ff7f0e" stroke-width="1.39"/>
+<circle cx="559.57" cy="160.48" r="4.17" fill="#ff7f0e" stroke="#ff7f0e" stroke-width="1.39"/>
+</g>
+</g>
+<line x1="71.2" y1="37.5" x2="582.83" y2="37.5" fill="none" stroke="#000000" stroke-width="1.11" stroke-linecap="square"/>
+<line x1="71.2" y1="295.14" x2="582.83" y2="295.14" fill="none" stroke="#000000" stroke-width="1.11" stroke-linecap="square"/>
+<line x1="71.2" y1="37.5" x2="71.2" y2="295.14" fill="none" stroke="#000000" stroke-width="1.11" stroke-linecap="square"/>
+<line x1="582.83" y1="37.5" x2="582.83" y2="295.14" fill="none" stroke="#000000" stroke-width="1.11" stroke-linecap="square"/>
+<line x1="86.71" y1="295.14" x2="86.71" y2="300" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="86.71" y="315.42" font-size="13.89" text-anchor="middle">10</text>
+<line x1="164.23" y1="295.14" x2="164.23" y2="300" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="164.23" y="315.42" font-size="13.89" text-anchor="middle">20</text>
+<line x1="241.74" y1="295.14" x2="241.74" y2="300" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="241.74" y="315.42" font-size="13.89" text-anchor="middle">30</text>
+<line x1="319.26" y1="295.14" x2="319.26" y2="300" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="319.26" y="315.42" font-size="13.89" text-anchor="middle">40</text>
+<line x1="396.78" y1="295.14" x2="396.78" y2="300" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="396.78" y="315.42" font-size="13.89" text-anchor="middle">50</text>
+<line x1="474.3" y1="295.14" x2="474.3" y2="300" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="474.3" y="315.42" font-size="13.89" text-anchor="middle">60</text>
+<line x1="551.82" y1="295.14" x2="551.82" y2="300" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="551.82" y="315.42" font-size="13.89" text-anchor="middle">70</text>
+<line x1="66.34" y1="238.25" x2="71.2" y2="238.25" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="61.48" y="243.25" font-size="13.89" text-anchor="end">0.80</text>
+<line x1="66.34" y1="176.25" x2="71.2" y2="176.25" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="61.48" y="181.25" font-size="13.89" text-anchor="end">0.82</text>
+<line x1="66.34" y1="114.26" x2="71.2" y2="114.26" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="61.48" y="119.26" font-size="13.89" text-anchor="end">0.84</text>
+<line x1="66.34" y1="52.27" x2="71.2" y2="52.27" fill="none" stroke="#000000" stroke-width="1.11"/>
+<text x="61.48" y="57.27" font-size="13.89" text-anchor="end">0.86</text>
+<text x="327.02" y="334.86" font-size="13.89" text-anchor="middle">k (neighbours)</text>
+<text transform="translate(25 166.32) rotate(-90)" y="-3.33" font-size="13.89" text-anchor="middle">ROC AUC</text>
+<text x="327.02" y="25.17" font-size="16.67" text-anchor="middle">Choosing k</text>
+<rect x="467.03" y="242.36" width="108.85" height="45.83" fill="#ffffff" stroke="#cccccc" stroke-width="1.11" opacity="0.8"/>
+<g class="plt-l" data-s="2" style="cursor:pointer">
+<rect x="472.59" y="244.44" width="97.74" height="20.83" fill="#ffffff" opacity="0"/>
+<line x1="472.59" y1="254.86" x2="500.37" y2="254.86" fill="none" stroke="#1f77b4" stroke-width="2.08"/>
+<circle cx="486.48" cy="254.86" r="4.17" fill="#1f77b4" stroke="#1f77b4" stroke-width="1.39"/>
+<text x="511.48" y="259.86" font-size="13.89">uniform</text>
+</g>
+<g class="plt-l" data-s="4" style="cursor:pointer">
+<rect x="472.59" y="265.28" width="97.74" height="20.83" fill="#ffffff" opacity="0"/>
+<line x1="472.59" y1="275.69" x2="500.37" y2="275.69" fill="none" stroke="#ff7f0e" stroke-width="2.08"/>
+<circle cx="486.48" cy="275.69" r="4.17" fill="#ff7f0e" stroke="#ff7f0e" stroke-width="1.39"/>
+<text x="511.48" y="280.69" font-size="13.89">distance</text>
+</g>
+<script type="text/javascript">//<![CDATA[
+(function(){var svg=document.getElementById("pltccced75979b1");if(!svg)return;var D={a:[[71.2,37.5,511.63,257.64]],t:[[0,0,2,94.46,196.67,["uniform","k (neighbours): 11","ROC AUC: 0.8134"],"#1f77b4"],
+[0,0,2,171.98,162.94,["uniform","k (neighbours): 21","ROC AUC: 0.8243"],"#1f77b4"],
+[0,0,2,249.5,161.29,["uniform","k (neighbours): 31","ROC AUC: 0.8248"],"#1f77b4"],
+[0,0,2,404.54,167.61,["uniform","k (neighbours): 51","ROC AUC: 0.8228"],"#1f77b4"],
+[0,0,2,559.57,166.32,["uniform","k (neighbours): 71","ROC AUC: 0.8232"],"#1f77b4"],
+[0,0,4,94.46,204.12,["distance","k (neighbours): 11","ROC AUC: 0.811"],"#ff7f0e"],
+[0,0,4,171.98,165.9,["distance","k (neighbours): 21","ROC AUC: 0.8233"],"#ff7f0e"],
+[0,0,4,249.5,163.1,["distance","k (neighbours): 31","ROC AUC: 0.8242"],"#ff7f0e"],
+[0,0,4,404.54,160.01,["distance","k (neighbours): 51","ROC AUC: 0.8252"],"#ff7f0e"],
+[0,0,4,559.57,160.48,["distance","k (neighbours): 71","ROC AUC: 0.8251"],"#ff7f0e"]]},FS=13.89,R=13.89;var NS='http://www.w3.org/2000/svg',hidden={};function mk(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}var hl=mk('g',{'pointer-events':'none'}),tip=mk('g',{'pointer-events':'none'});var box=mk('rect',{rx:3,ry:3,fill:'#ffffff','fill-opacity':0.95,stroke:'#999999','stroke-width':1});var txt=mk('text',{'font-size':FS,fill:'#222222'});tip.appendChild(box);tip.appendChild(txt);tip.style.display='none';svg.appendChild(hl);svg.appendChild(tip);function fmt(v){if(v===null||v===undefined)return '-';var a=Math.abs(v);if(a!==0&&(a>=1e6||a<1e-4))return v.toExponential(3);return String(Number(v.toPrecision(4)));}function at(e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}function inAx(x,y){for(var i=D.a.length-1;i>=0;i--){var b=D.a[i];if(x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3])return i;}return -1;}function find(x,y){var ax=inAx(x,y);if(ax<0)return null;var best=null,bd=R*R,hit=null,i,t;for(i=0;i<D.t.length;i++){t=D.t[i];if(t[1]!==ax||hidden[t[2]])continue;if(t[0]===0){var dx=t[3]-x,dy=t[4]-y,d=dx*dx+dy*dy;if(d<=bd){bd=d;best={x:t[3],y:t[4],lines:t[5],c:t[6],k:'p'};}}else if(t[0]===1){if(x>=t[3]&&x<=t[3]+t[5]&&y>=t[4]&&y<=t[4]+t[6])hit={x:t[3],y:t[4],w:t[5],h:t[6],lines:t[7],c:t[8],k:'r'};}else if(t[0]===3){var ex=x-t[3],ey=t[4]-y,r=Math.sqrt(ex*ex+ey*ey);if(r>=t[5]&&r<=t[6]){var a=Math.atan2(ey,ex)*180/Math.PI,lo=Math.min(t[7],t[8]),hi=Math.max(t[7],t[8]);while(a<lo)a+=360;while(a>lo+360)a-=360;if(a<=hi)hit={x:x,y:y,lines:t[9],c:t[10],k:'w'};}}else if(t[0]===2&&!hit){if(x>=t[3]&&x<t[3]+t[5]&&y>=t[4]&&y<t[4]+t[6]){var cw=t[5]/t[8],ch=t[6]/t[7],c=Math.floor((x-t[3])/cw),rr=Math.floor((y-t[4])/ch),row=t[9]?t[7]-1-rr:rr;var v=t[10][row*t[8]+c],ls=[t[11]];ls.push((t[12]?t[12][row]:'row '+row)+', '+(t[13]?t[13][c]:'column '+c));ls.push('value: '+fmt(v));hit={x:t[3]+c*cw,y:t[4]+rr*ch,w:cw,h:ch,lines:ls,c:'#000000',k:'r'};}}}return best||hit;}function hide(){tip.style.display='none';while(hl.firstChild)hl.removeChild(hl.firstChild);}function show(h,x,y){while(hl.firstChild)hl.removeChild(hl.firstChild);if(h.k==='p')hl.appendChild(mk('circle',{cx:h.x,cy:h.y,r:FS*0.45,fill:'none',stroke:h.c||'#000000','stroke-width':2}));if(h.k==='r')hl.appendChild(mk('rect',{x:h.x,y:h.y,width:h.w,height:h.h,fill:'none',stroke:'#000000','stroke-width':1.5,'stroke-opacity':0.6}));while(txt.firstChild)txt.removeChild(txt.firstChild);var n=0;for(var i=0;i<h.lines.length;i++){var l=h.lines[i];if(l===''||l===null)continue;var s=mk('tspan',{x:0,dy:n===0?0:FS*1.25});if(i===0&&h.lines.length>1)s.setAttribute('font-weight','bold');s.textContent=l;txt.appendChild(s);n++;}if(n===0){hide();return;}tip.style.display='';var b=txt.getBBox(),p=FS*0.4;box.setAttribute('x',b.x-p);box.setAttribute('y',b.y-p);box.setAttribute('width',b.width+2*p);box.setAttribute('height',b.height+2*p);var W=svg.viewBox.baseVal.width,H=svg.viewBox.baseVal.height,tx=x+FS,ty=y+FS*1.5;if(tx+b.width+2*p>W)tx=x-FS-b.width-p;if(ty+b.height+p>H)ty=y-b.height-FS*0.5;if(tx<p)tx=p;if(ty<FS)ty=FS;tip.setAttribute('transform','translate('+tx+','+ty+')');}svg.addEventListener('mousemove',function(e){var p=at(e),h=find(p.x,p.y);if(h)show(h,p.x,p.y);else hide();});svg.addEventListener('mouseleave',hide);var items=svg.querySelectorAll('.plt-l');for(var j=0;j<items.length;j++){(function(it){it.addEventListener('click',function(){var s=it.getAttribute('data-s');hidden[s]=!hidden[s];var gs=svg.querySelectorAll('.plt-s[data-s=\''+s+'\']');for(var k=0;k<gs.length;k++)gs[k].style.display=hidden[s]?'none':'';it.style.opacity=hidden[s]?0.35:1;hide();});})(items[j]);}})();
+//]]></script>
+</svg>
+<figcaption><strong>Figure 13:</strong> Cross-validated ROC AUC of k-NN by number of neighbours (mean and standard deviation over the 5 folds).</figcaption>
+</figure>
+<h2 id="how-they-compare">How they compare</h2>
+<p>With <em>k</em> = 51 and distance weights, the three models are cross-validated on the same folds and scored by accuracy, F1 (the balance of precision and recall on the diabetic class) and ROC AUC:</p>
+<pre class="code"><code class="language-clay">// the network from above, built afresh for each fold
+cv_network = {
+    n = Ann network(#{&quot;loss&quot;: &quot;cross_entropy&quot;, &quot;epochs&quot;: net bestEpoch, &quot;quiet&quot;: true})
+    n input(feature_count)
+    n dense(feature_count * 2, &quot;relu&quot;)
+    n dense(feature_count, &quot;relu&quot;)
+    n output(1, &quot;sigmoid&quot;)
+    n
+}
+
+model_names = [&quot;Baseline&quot;, &quot;k-NN&quot;, &quot;Network&quot;]
+model_builds = [
+    { Learn pipeline([MeanImputer clone, Learn baseline]) },
+    { Learn pipeline([MeanImputer clone, Learn standardScaler, Learn knnClassifier(best_knn)]) },
+    { Learn pipeline([MeanImputer clone, Learn standardScaler, Learn annClassifier(cv_network, #{seed: 42})]) }
+]
+cv_results = model_builds map { |build|
+    Learn crossValidate(build, x_all, y_all, cv_opts([&quot;accuracy&quot;, &quot;f1&quot;, &quot;rocAuc&quot;]))
+}
+
+// mean (and standard deviation) over the folds, to 3 places
+r3 = { |v| Math round(v * 1000) / 1000.0 }
+cv_mean = { |i, m| r3((cv_results at(i) get(m)) get(&quot;mean&quot;)) }
+cv_std = { |i, m| r3((cv_results at(i) get(m)) get(&quot;std&quot;)) }
+
+comparison = DataFrame fromColumns(#{
+    model: model_names,
+    accuracy: (0..2) map { |i| cv_mean(i, &quot;accuracy&quot;) },
+    f1: (0..2) map { |i| cv_mean(i, &quot;f1&quot;) },
+    rocAuc: (0..2) map { |i| cv_mean(i, &quot;rocAuc&quot;) },
+    aucStd: (0..2) map { |i| cv_std(i, &quot;rocAuc&quot;) }
+})
+comparison println</code></pre>
+<pre class="output"><code>   model     accuracy     f1  rocAuc  aucStd
+0  Baseline     0.651    0.0     0.5     0.0
+1  k-NN         0.754  0.592   0.825   0.026
+2  Network      0.753  0.622   0.816   0.036</code></pre>
+<p>Both models clearly beat the baseline, and they score almost the same. The network's accuracy is 0.753 against k-NN's 0.754, and its ROC AUC 0.816 against 0.825. Those differences are well inside the spread across the folds (an AUC standard deviation of 0.036 for the network and 0.026 for k-NN), so on this dataset the network has no measurable edge over a model with nothing to train. The network's F1 is a little higher (0.622 against 0.592): at the 0.5 threshold it catches a few more of the diabetic patients. Like the confusion matrix, F1 depends on that threshold.</p>
+<p><a href="#fig-knn">Figure 13</a> shows how the k-NN choice was made. The score improves from 11 neighbours to 21, then levels off: from 21 on, every setting scores within about 0.003 of the best, far less than the spread across folds, and weighting nearer patients more makes little difference. The grid search picked 51, but any <em>k</em> from 21 up would have done as well.</p>
+<p>The cross-validated scores are also lower than the single test split suggested, where the network's ROC AUC was 0.863. That split happened to be on the easy side, which is the variability a 77-patient test set brings. Testing on every patient, as 5-fold cross-validation does, gives the more reliable estimate.</p>
+<p>This is a common outcome on small tabular datasets: with 768 patients and 8 measurements, there is little structure for a network to find that a simpler model misses. The network remains the better choice where its other strengths matter, such as running in a few hundred bytes after quantization, as the previous section showed.</p>
 </main>
 </body>
 </html>

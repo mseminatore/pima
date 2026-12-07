@@ -6,6 +6,7 @@
   "deps": {
     "ann": "github.com/mseminatore/clay-ann",
     "knit": "github.com/mseminatore/clay-knit",
-    "dataframe": "github.com/mseminatore/clay-dataframe@v0.1.5"
+    "dataframe": "github.com/mseminatore/clay-dataframe@v0.1.5",
+    "learn": "github.com/mseminatore/clay-learn@v0.1.0"
   }
 }
