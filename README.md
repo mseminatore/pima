@@ -68,7 +68,7 @@ You need [Clay](https://github.com/mseminatore/clay) 0.3.18 or later: the knitte
 top-level code than earlier versions allowed. From this folder:
 
 ```sh
-clay bricks install          # fetches clay-ann, clay-dataframe, clay-learn, clay-knit and their dependencies into bricks/
+clay bricks install          # fetches clay-ann, clay-dataframe, clay-learn, clay-learn-native, clay-knit and their dependencies into bricks/
 clay src/main.clay           # trains the model and prints its accuracy
 clay knit.clay               # knits report.md into report.pdf
 clay knit.clay --html        # or into report.html, with interactive figures

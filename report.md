@@ -25,7 +25,7 @@ The Neural Network framework used for this project is called [Clay-ann](https://
 
 The data is loaded, explored and cleaned with the [Clay-dataframe](https://github.com/mseminatore/clay-dataframe) brick, which holds a table as named, typed columns that can be selected, filtered, grouped, summarized and plotted, much like Python's pandas.
 
-The network is scored, and compared with simpler models, with the [Clay-learn](https://github.com/mseminatore/clay-learn) brick, which brings the rest of a machine learning toolkit, in the spirit of Python's scikit-learn: metrics, cross-validation, grid search and classical models such as k-nearest neighbours.
+The network is scored, and compared with simpler models, with the [Clay-learn](https://github.com/mseminatore/clay-learn) brick, which brings the rest of a machine learning toolkit, in the spirit of Python's scikit-learn: metrics, cross-validation, grid search and classical models such as k-nearest neighbours. Its companion brick [Clay-learn-native](https://github.com/mseminatore/clay-learn-native) does the distance work of k-nearest neighbours in C, with exactly the same results, which makes the model comparison below run in seconds.
 
 This report was generated using the [Clay-knit](https://github.com/mseminatore/clay-knit) brick, which in turn uses the [Clay-pdf](https://github.com/mseminatore/clay-pdf) and [Clay-plot](https://github.com/mseminatore/clay-plot) bricks. `Knitting` reports is a concept inspired by the R programming language where a markdown file contains snippets of code that are intermixed with text narrative. The code is executed in chunks with the output visible and available for generating inline tables and figures.
 
@@ -36,10 +36,11 @@ The Pima dataset describes the medical records for a sampling of Pima Indians. F
 The dataset contains a total of 8 real-valued features, and one class variable (0: negative and 1: positive for diabetes). Below, we setup the project in Clay, naming the 8 features provided in the dataset:
 
 ```clay
-// import the Clay-ann, Clay-dataframe and Clay-learn bricks
+// import the Clay-ann, Clay-dataframe and Clay-learn bricks (learn-native: Clay-learn's C kernel)
 import("ann")
 import("dataframe")
 import("learn")
+import("learn-native")
 
 // name the feature columns
 features = [

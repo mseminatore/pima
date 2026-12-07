@@ -17,9 +17,14 @@
       "resolved": "6cbf08600eba6a8c3f9b50a5d545bd3aeb402147"
     },
     "learn": {
-      "url": "github.com/mseminatore/clay-learn@v0.1.0",
-      "version": "v0.1.0",
-      "resolved": "206c6dd165a8d35dbb49c8841e620c27f00a3bb0"
+      "url": "github.com/mseminatore/clay-learn@v0.1.2",
+      "version": "v0.1.2",
+      "resolved": "b5a24f2564bfa70ebcae50b4702d8b4c2e0c10a4"
+    },
+    "learn-native": {
+      "url": "github.com/mseminatore/clay-learn-native@v0.1.1",
+      "version": "v0.1.1",
+      "resolved": "a65e9428723ffcfaf5b8f2e2a6774fb91a08ceff"
     },
     "plot": {
       "url": "github.com/mseminatore/clay-plot@v0.9.6",
