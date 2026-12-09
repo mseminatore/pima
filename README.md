@@ -33,17 +33,21 @@ layer learned.
 ### Compared with simpler models
 
 With [clay-learn](https://github.com/mseminatore/clay-learn), the report also scores the network
-against a baseline and k-nearest neighbours by 5-fold stratified cross-validation over all 768
-patients, with the missing values filled and the features standardized inside each fold:
+against a baseline, logistic regression and k-nearest neighbours by 5-fold stratified
+cross-validation over all 768 patients, with the missing values filled and the features
+standardized inside each fold:
 
 | Model | Accuracy | F1 | ROC AUC |
 |---|---|---|---|
 | Baseline (always "no diabetes") | 65.1% | 0 | 0.500 |
+| Logistic regression (C = 0.1, chosen by grid search) | 76.4% | 0.619 | 0.834 ± 0.034 |
 | k-NN (k = 51, distance-weighted, chosen by grid search) | 75.4% | 0.592 | 0.825 ± 0.026 |
 | Network | 75.3% | 0.622 | 0.816 ± 0.036 |
 
-The network and k-NN are level within the spread across folds. The cross-validated AUC is also
-lower than the single 77-patient test split's 0.886, which happened to be an easy one.
+The three models are level within the spread across folds, logistic regression a little ahead.
+Its weights tell the same story as the network's feature importance: glucose matters most, then
+BMI, pregnancies and the diabetes pedigree. The cross-validated AUC is also lower than the single
+77-patient test split's 0.886, which happened to be an easy one.
 
 ### Quantized models
 

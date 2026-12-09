@@ -25,7 +25,7 @@ The Neural Network framework used for this project is called [Clay-ann](https://
 
 The data is loaded, explored and cleaned with the [Clay-dataframe](https://github.com/mseminatore/clay-dataframe) brick, which holds a table as named, typed columns that can be selected, filtered, grouped, summarized and plotted, much like Python's pandas.
 
-The network is scored, and compared with simpler models, with the [Clay-learn](https://github.com/mseminatore/clay-learn) brick, which brings the rest of a machine learning toolkit, in the spirit of Python's scikit-learn: metrics, cross-validation, grid search and classical models such as k-nearest neighbours. Its companion brick [Clay-learn-native](https://github.com/mseminatore/clay-learn-native) does the distance work of k-nearest neighbours in C, with exactly the same results, which makes the model comparison below run in seconds.
+The network is scored, and compared with simpler models, with the [Clay-learn](https://github.com/mseminatore/clay-learn) brick, which brings the rest of a machine learning toolkit, in the spirit of Python's scikit-learn: metrics, cross-validation, grid search and classical models such as k-nearest neighbours and logistic regression. Its companion brick [Clay-learn-native](https://github.com/mseminatore/clay-learn-native) does the heavy loops of k-nearest neighbours and of fitting logistic regression in C, with exactly the same results, which makes the model comparison below run in seconds.
 
 This report was generated using the [Clay-knit](https://github.com/mseminatore/clay-knit) brick, which in turn uses the [Clay-pdf](https://github.com/mseminatore/clay-pdf) and [Clay-plot](https://github.com/mseminatore/clay-plot) bricks. `Knitting` reports is a concept inspired by the R programming language where a markdown file contains snippets of code that are intermixed with text narrative. The code is executed in chunks with the output visible and available for generating inline tables and figures.
 
@@ -542,9 +542,10 @@ With only 77 test patients, one patient is 1.3 points of accuracy, so difference
 
 # Comparing Models
 
-The test split used so far is small: with only 77 patients, one patient is 1.3 points of accuracy, so a different shuffle could move the results by several points. And the network is only one of the models that could be used. To judge whether it earns its keep, this section compares it with two simpler models, on the same footing, using the [Clay-learn](https://github.com/mseminatore/clay-learn) brick:
+The test split used so far is small: with only 77 patients, one patient is 1.3 points of accuracy, so a different shuffle could move the results by several points. And the network is only one of the models that could be used. To judge whether it earns its keep, this section compares it with three simpler models, on the same footing, using the [Clay-learn](https://github.com/mseminatore/clay-learn) brick:
 
 - A **baseline** that ignores the measurements and always predicts the most common class, "no diabetes". This is the 65% bar from @fig-balance, and the score any model must beat.
+- **Logistic regression**, which learns a weight for each measurement and turns their weighted sum into a probability of diabetes. It is the standard first model for a yes/no outcome like this one, and its weights can be read directly.
 - **k-nearest neighbours** (k-NN), which predicts the outcome most common among the *k* training patients whose measurements are closest. It has no weights to train: its only choices are *k*, and whether nearer patients count more.
 - The **network** from above, with the same layers, trained for the `{clay} net bestEpoch` epochs that early stopping chose.
 
@@ -575,6 +576,9 @@ MeanImputer = Object clone {
 // cross-validation options: the same 5 stratified folds for every model
 // (seeded, so they repeat), scored by the metric(s) given
 cv_opts = { |metric| #{k: 5, seed: 7, metric: metric} }
+
+// a score to 3 places
+r3 = { |v| Math round(v * 1000) / 1000.0 }
 ```
 
 ## Choosing k
@@ -599,9 +603,23 @@ Plot legend(#{loc: "lower right"})
 Plot title("Choosing k")
 ```
 
+## Choosing C
+
+Logistic regression has one setting, *C*, which controls how strongly its weights are held back: a smaller *C* keeps them closer to zero, giving a simpler model that a few unusual patients sway less. It is chosen the same way, by a grid search on the same folds:
+
+```clay
+lr_search = Learn gridSearch({ |p|
+    Learn pipeline([MeanImputer clone, Learn standardScaler, Learn logisticRegression(p)])
+}, #{C: [0.001, 0.01, 0.1, 1, 10, 100]}, x_all, y_all, cv_opts("rocAuc"))
+best_lr = lr_search get("best")
+lr_means = (lr_search get("results")) map { |r| r get("mean") }
+```
+
+The grid search picked *C* = `{clay} best_lr get("C")`, but on this dataset the choice hardly matters: from *C* = 0.01 up, every setting scores between `{clay} r3((lr_means slice(1, lr_means size)) min)` and `{clay} r3((lr_means slice(1, lr_means size)) max)`, far less than the spread across folds. Only the strongest penalty tried, *C* = 0.001, holds the weights back enough to cost a little (`{clay} r3(lr_means at(0))`).
+
 ## How they compare
 
-With *k* = `{clay} best_knn get("k")` and `{clay} best_knn get("weights")` weights, the three models are cross-validated on the same folds and scored by accuracy, F1 (the balance of precision and recall on the diabetic class) and ROC AUC:
+With *C* = `{clay} best_lr get("C")` for logistic regression, and *k* = `{clay} best_knn get("k")` and `{clay} best_knn get("weights")` weights for k-NN, the four models are cross-validated on the same folds and scored by accuracy, F1 (the balance of precision and recall on the diabetic class) and ROC AUC:
 
 ```clay
 // the network from above, built afresh for each fold
@@ -614,9 +632,10 @@ cv_network = {
     n
 }
 
-model_names = ["Baseline", "k-NN", "Network"]
+model_names = ["Baseline", "Logistic regression", "k-NN", "Network"]
 model_builds = [
     { Learn pipeline([MeanImputer clone, Learn baseline]) },
+    { Learn pipeline([MeanImputer clone, Learn standardScaler, Learn logisticRegression(best_lr)]) },
     { Learn pipeline([MeanImputer clone, Learn standardScaler, Learn knnClassifier(best_knn)]) },
     { Learn pipeline([MeanImputer clone, Learn standardScaler, Learn annClassifier(cv_network, #{seed: 42})]) }
 ]
@@ -625,24 +644,42 @@ cv_results = model_builds map { |build|
 }
 
 // mean (and standard deviation) over the folds, to 3 places
-r3 = { |v| Math round(v * 1000) / 1000.0 }
 cv_mean = { |i, m| r3((cv_results at(i) get(m)) get("mean")) }
 cv_std = { |i, m| r3((cv_results at(i) get(m)) get("std")) }
 
 comparison = DataFrame fromColumns(#{
     model: model_names,
-    accuracy: (0..2) map { |i| cv_mean(i, "accuracy") },
-    f1: (0..2) map { |i| cv_mean(i, "f1") },
-    rocAuc: (0..2) map { |i| cv_mean(i, "rocAuc") },
-    aucStd: (0..2) map { |i| cv_std(i, "rocAuc") }
+    accuracy: (0..3) map { |i| cv_mean(i, "accuracy") },
+    f1: (0..3) map { |i| cv_mean(i, "f1") },
+    rocAuc: (0..3) map { |i| cv_mean(i, "rocAuc") },
+    aucStd: (0..3) map { |i| cv_std(i, "rocAuc") }
 })
 comparison println
 ```
 
-Both models clearly beat the baseline, and they score almost the same. The network's accuracy is `{clay} cv_mean(2, "accuracy")` against k-NN's `{clay} cv_mean(1, "accuracy")`, and its ROC AUC `{clay} cv_mean(2, "rocAuc")` against `{clay} cv_mean(1, "rocAuc")`. Those differences are well inside the spread across the folds (an AUC standard deviation of `{clay} cv_std(2, "rocAuc")` for the network and `{clay} cv_std(1, "rocAuc")` for k-NN), so on this dataset the network has no measurable edge over a model with nothing to train. The network's F1 is a little higher (`{clay} cv_mean(2, "f1")` against `{clay} cv_mean(1, "f1")`): at the 0.5 threshold it catches a few more of the diabetic patients. Like the confusion matrix, F1 depends on that threshold.
+All three models clearly beat the baseline, and they score close together. Logistic regression comes out a little ahead, with an accuracy of `{clay} cv_mean(1, "accuracy")` and a ROC AUC of `{clay} cv_mean(1, "rocAuc")`, against `{clay} cv_mean(2, "accuracy")` and `{clay} cv_mean(2, "rocAuc")` for k-NN and `{clay} cv_mean(3, "accuracy")` and `{clay} cv_mean(3, "rocAuc")` for the network. Those differences are well inside the spread across the folds (AUC standard deviations of `{clay} cv_std(1, "rocAuc")`, `{clay} cv_std(2, "rocAuc")` and `{clay} cv_std(3, "rocAuc")`), so none of the three has a measurable edge over the others. The F1 scores tell a similar story: the network's (`{clay} cv_mean(3, "f1")`) and logistic regression's (`{clay} cv_mean(1, "f1")`) are a little above k-NN's (`{clay} cv_mean(2, "f1")`), so at the 0.5 threshold they catch a few more of the diabetic patients. Like the confusion matrix, F1 depends on that threshold.
 
 @fig-knn shows how the k-NN choice was made. The score improves from 11 neighbours to 21, then levels off: from 21 on, every setting scores within about 0.003 of the best, far less than the spread across folds, and weighting nearer patients more makes little difference. The grid search picked `{clay} best_knn get("k")`, but any *k* from 21 up would have done as well.
 
 The cross-validated scores are also lower than the single test split suggested, where the network's ROC AUC was `{clay} r3(Learn rocAuc(test_labels, test_scores))`. That split happened to be on the easy side, which is the variability a 77-patient test set brings. Testing on every patient, as 5-fold cross-validation does, gives the more reliable estimate.
 
-This is a common outcome on small tabular datasets: with 768 patients and 8 measurements, there is little structure for a network to find that a simpler model misses. The network remains the better choice where its other strengths matter, such as running in a few hundred bytes after quantization, as the previous section showed.
+This is a common outcome on small tabular datasets: with 768 patients and 8 measurements, there is little structure for a network to find that a simpler model misses, and the simplest model with weights to train, logistic regression, does as well as any. The network remains the better choice where its other strengths matter, such as running in a few hundred bytes after quantization, as the previous section showed.
+
+## What logistic regression learned
+
+Logistic regression's weights say directly how each measurement moves its prediction. @fig-weights shows them for the model fitted on all 768 patients. Since the columns are standardized, the weights are on the same footing: each is the change in the log-odds of diabetes for one standard deviation more of that measurement, with the others held fixed.
+
+```{clay #fig-weights caption="Logistic regression's weights, fitted on all 768 patients with the columns standardized: the change in the log-odds of diabetes for one standard deviation more of each measurement."}
+lr_all = Learn pipeline([MeanImputer clone, Learn standardScaler, Learn logisticRegression(best_lr)]) fit(x_all, y_all)
+lr_weights = lr_all model coef
+
+Plot figure(#{figsize: [6, 4]})
+Plot barh(features, lr_weights, #{color: "steelblue"})
+Plot axvline(0, #{color: "gray", linewidth: 0.8})
+Plot xlabel("Weight (log-odds per standard deviation)")
+Plot title("Logistic regression weights")
+```
+
+Glucose has by far the largest weight (`{clay} r3(lr_weights at(1))`): a patient whose glucose is one standard deviation above average has about `{clay} Math round(Math exp(lr_weights at(1)) * 10) / 10.0` times the odds of diabetes of an otherwise identical patient. BMI comes next (`{clay} r3(lr_weights at(5))`), then pregnancies (`{clay} r3(lr_weights at(0))`) and the diabetes pedigree (`{clay} r3(lr_weights at(6))`), with age adding a little (`{clay} r3(lr_weights at(7))`). Blood pressure, skin thickness and insulin have weights close to zero: once glucose and BMI are known they add little, and skin thickness and insulin were missing for so many patients that their filled-in means carry little information.
+
+This agrees with what the network relied on in @fig-importance, where only glucose clearly stood out, and with the correlation heatmap. It is the other strength of the simpler model: its reasoning can be read off a single chart, where the network's has to be probed from outside.
