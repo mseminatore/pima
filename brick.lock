@@ -9,7 +9,7 @@
     "knit": {
       "url": "github.com/mseminatore/clay-knit",
       "version": "latest",
-      "resolved": "a2b01a0c47193e9c76be1137cece54f4c7ddc96f"
+      "resolved": "14119f258d73ab7948d0c5c15b05dbf889550fe8"
     },
     "dataframe": {
       "url": "github.com/mseminatore/clay-dataframe@v0.1.5",
