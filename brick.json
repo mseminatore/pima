@@ -7,7 +7,7 @@
     "ann": "github.com/mseminatore/clay-ann",
     "knit": "github.com/mseminatore/clay-knit",
     "dataframe": "github.com/mseminatore/clay-dataframe@v0.1.5",
-    "learn": "github.com/mseminatore/clay-learn@v0.2.2",
-    "learn-native": "github.com/mseminatore/clay-learn-native@v0.2.0"
+    "learn": "github.com/mseminatore/clay-learn@v0.3.1",
+    "learn-native": "github.com/mseminatore/clay-learn-native@v0.3.0"
   }
 }
